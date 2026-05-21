@@ -1,0 +1,1976 @@
+<!DOCTYPE html>
+<html lang="ko">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>Mesh Origin Editor</title>
+<style>
+:root {
+  --bg:#0f0f10;--surface:#17171a;--surface2:#1e1e22;--surface3:#252529;
+  --border:rgba(255,255,255,0.07);--border2:rgba(255,255,255,0.13);
+  --text:#e2e2e6;--text2:#8a8a96;--text3:#4a4a55;
+  --accent:#4f8ef7;--accent-d:rgba(79,142,247,0.14);
+  --ok:#3ecf8e;--ok-d:rgba(62,207,142,0.12);
+  --warn:#f0a050;--warn-d:rgba(240,160,80,0.12);
+  --err:#f06060;--err-d:rgba(240,96,96,0.12);
+  --r:8px;--rl:12px;
+}
+*{box-sizing:border-box;margin:0;padding:0;}
+body{background:var(--bg);color:var(--text);font-family:'JetBrains Mono','Fira Code',monospace;font-size:13px;height:100vh;display:flex;flex-direction:column;overflow:hidden;}
+header{display:flex;align-items:center;justify-content:space-between;padding:0 16px;height:44px;border-bottom:1px solid var(--border);background:var(--surface);flex-shrink:0;}
+.logo{display:flex;align-items:center;gap:8px;font-weight:700;letter-spacing:.06em;}
+.dot{width:7px;height:7px;border-radius:50%;background:var(--accent);}
+#hst{font-size:11px;color:var(--text3);letter-spacing:.04em;}
+.main{display:flex;flex:1;overflow:hidden;}
+.sidebar{width:274px;flex-shrink:0;background:var(--surface);border-right:1px solid var(--border);display:flex;flex-direction:column;overflow:hidden;}
+.sbody{flex:1;overflow-y:auto;padding:10px;display:flex;flex-direction:column;gap:8px;}
+.sbody::-webkit-scrollbar{width:3px;}
+.sbody::-webkit-scrollbar-thumb{background:var(--border2);border-radius:3px;}
+.panel{background:var(--surface2);border:1px solid var(--border);border-radius:var(--rl);overflow:hidden;}
+.ph{padding:6px 11px;font-size:10px;letter-spacing:.1em;color:var(--text3);text-transform:uppercase;border-bottom:1px solid var(--border);}
+.pb{padding:10px 11px;}
+.dz{border:1.5px dashed var(--border2);border-radius:var(--rl);padding:18px 10px;text-align:center;cursor:pointer;transition:border-color .18s,background .18s;display:flex;flex-direction:column;align-items:center;gap:5px;}
+.dz:hover,.dz.on{border-color:var(--accent);background:var(--accent-d);}
+.dz-icon{font-size:20px;}
+.dz-label{font-size:12px;color:var(--text2);}
+.dz-hint{font-size:10px;color:var(--text3);}
+input[type=file]{display:none;}
+.flist{display:flex;flex-direction:column;gap:3px;margin-top:7px;}
+.fitem{display:flex;align-items:center;gap:7px;padding:4px 7px;border-radius:var(--r);background:var(--bg);border:1px solid var(--border);}
+.ext{font-size:9px;font-weight:700;padding:2px 5px;border-radius:4px;min-width:28px;text-align:center;letter-spacing:.04em;}
+.ep{background:rgba(79,142,247,.15);color:var(--accent);}
+.eo{background:rgba(62,207,142,.15);color:var(--ok);}
+.em{background:rgba(240,160,80,.15);color:var(--warn);}
+.es{background:rgba(180,100,240,.15);color:#b46cf0;}
+.fname{flex:1;font-size:11px;color:var(--text2);overflow:hidden;text-overflow:ellipsis;white-space:nowrap;}
+.sg{display:grid;grid-template-columns:1fr 1fr;gap:5px;}
+.sc{background:var(--bg);border:1px solid var(--border);border-radius:var(--r);padding:6px 9px;}
+.sl{font-size:9px;color:var(--text3);letter-spacing:.08em;text-transform:uppercase;margin-bottom:2px;}
+.sv{font-size:13px;color:var(--text);}
+.xyz{display:grid;grid-template-columns:14px 1fr;align-items:center;gap:5px 7px;margin-bottom:5px;}
+.xl{font-size:11px;font-weight:700;text-align:center;}
+.xx{color:#f07070;}.xy{color:var(--ok);}.xz{color:var(--accent);}
+.cd{font-size:11px;color:var(--text2);padding:4px 7px;background:var(--bg);border:1px solid var(--border);border-radius:var(--r);}
+.ci{display:grid;grid-template-columns:14px 1fr;align-items:center;gap:5px 7px;}
+input[type=number],input[type=text]{width:100%;background:var(--bg);border:1px solid var(--border);border-radius:var(--r);color:var(--text);font-family:inherit;font-size:12px;padding:4px 7px;outline:none;transition:border-color .15s;}
+input[type=number]:focus{border-color:var(--accent);}
+input[type=number]::-webkit-inner-spin-button{opacity:.3;}
+.pg{display:grid;grid-template-columns:1fr 1fr;gap:5px;}
+.btn{background:var(--surface3);border:1px solid var(--border2);color:var(--text2);font-family:inherit;font-size:11px;padding:6px 8px;border-radius:var(--r);cursor:pointer;text-align:center;transition:background .15s,color .15s;}
+.btn:hover{background:var(--border2);color:var(--text);}
+.ba{background:var(--accent-d);border-color:var(--accent);color:var(--accent);}
+.ba:hover{background:var(--accent);color:#fff;}
+.bs{background:var(--ok-d);border-color:var(--ok);color:var(--ok);}
+.bs:hover{background:var(--ok);color:#000;}
+.bl{width:100%;padding:8px;font-size:12px;font-weight:700;letter-spacing:.04em;}
+.btn:disabled{opacity:.3;cursor:not-allowed;}
+.hint-msg{font-size:10px;color:var(--text3);text-align:center;padding:3px 0;line-height:1.6;}
+.badge{display:inline-flex;align-items:center;gap:4px;font-size:10px;color:var(--accent);padding:2px 7px;background:var(--accent-d);border-radius:20px;}
+.vwrap{flex:1;position:relative;overflow:hidden;}
+#cv{display:block;width:100%;height:100%;}
+.vbtns{position:absolute;top:10px;right:10px;display:flex;flex-direction:column;gap:5px;}
+.vb{background:rgba(23,23,26,.88);border:1px solid var(--border2);color:var(--text2);font-family:inherit;font-size:10px;padding:4px 8px;border-radius:var(--r);cursor:pointer;backdrop-filter:blur(4px);transition:color .15s,border-color .15s;}
+.vb:hover{color:var(--text);}
+.vb.on{color:var(--accent);border-color:var(--accent);}
+.oind{position:absolute;bottom:10px;left:10px;background:rgba(23,23,26,.88);border:1px solid var(--border2);border-radius:var(--r);padding:6px 10px;backdrop-filter:blur(4px);font-size:11px;line-height:1.9;}
+.cl{display:flex;gap:7px;align-items:center;}
+.hmsg{position:absolute;top:50%;left:50%;transform:translate(-50%,-50%);text-align:center;color:var(--text3);pointer-events:none;}
+.hi{font-size:28px;margin-bottom:6px;}
+.ht{font-size:12px;line-height:1.8;}
+.toast{position:fixed;bottom:18px;left:50%;transform:translateX(-50%) translateY(16px);background:var(--surface2);border:1px solid var(--border2);border-radius:var(--r);padding:7px 14px;font-size:12px;color:var(--text);opacity:0;transition:opacity .22s,transform .22s;pointer-events:none;z-index:999;white-space:nowrap;}
+.toast.show{opacity:1;transform:translateX(-50%) translateY(0);}
+.prog{width:100%;height:3px;background:var(--border);border-radius:3px;overflow:hidden;margin-top:7px;}
+.progb{height:100%;background:var(--accent);border-radius:3px;width:0;transition:width .3s;}
+</style>
+</head>
+<body>
+<header>
+  <div class="logo"><div class="dot"></div>Mesh Origin Editor</div>
+  <div id="hst">파일을 로드하세요</div>
+</header>
+<div class="main">
+  <div class="sidebar">
+    <div class="sbody">
+      <div class="panel">
+        <div class="ph">파일 로드</div>
+        <div class="pb">
+          <div class="dz" id="dz" onclick="document.getElementById('fi').click()">
+            <div class="dz-icon">⬡</div>
+            <div class="dz-label">클릭 또는 드래그</div>
+            <div class="dz-hint">OBJ · PLY · SOG</div>
+          </div>
+          <input type="file" id="fi" multiple accept=".obj,.mtl,.ply,.sog,.glb">
+          <div class="flist" id="fl"></div>
+          <div class="prog"><div class="progb" id="pb"></div></div>
+        </div>
+      </div>
+      <div class="panel" id="ip" style="display:none">
+        <div class="ph">메시 정보</div>
+        <div class="pb">
+          <div class="sg">
+            <div class="sc"><div class="sl">Points</div><div class="sv" id="sv">—</div></div>
+            <div class="sc"><div class="sl">Format</div><div class="sv" id="sf">—</div></div>
+            <div class="sc"><div class="sl">Size X</div><div class="sv" id="ssx">—</div></div>
+            <div class="sc"><div class="sl">Size Y·Z</div><div class="sv" id="ssy">—</div></div>
+          </div>
+        </div>
+      </div>
+      <div class="panel" id="op" style="display:none">
+        <div class="ph">현재 원점 <span id="ob"></span></div>
+        <div class="pb">
+          <div class="xyz">
+            <div class="xl xx">X</div><div class="cd" id="dx">—</div>
+            <div class="xl xy">Y</div><div class="cd" id="dy">—</div>
+            <div class="xl xz">Z</div><div class="cd" id="dz2">—</div>
+          </div>
+        </div>
+      </div>
+      <div class="panel" id="pp" style="display:none">
+        <div class="ph">프리셋</div>
+        <div class="pb">
+          <div class="pg">
+            <button class="btn ba" onclick="preset('bbox')">바운딩박스 중심</button>
+            <button class="btn ba" onclick="preset('floor')">바닥면 중심 Z=0</button>
+            <button class="btn ba" onclick="preset('centroid')">무게중심</button>
+            <button class="btn ba" onclick="preset('world')">월드 원점 0,0,0</button>
+          </div>
+        </div>
+      </div>
+      <div class="panel" id="mp" style="display:none">
+        <div class="ph">수동 좌표 입력</div>
+        <div class="pb">
+          <div class="ci">
+            <div class="xl xx">X</div><input type="number" id="nx" step="0.0001" value="0">
+            <div class="xl xy">Y</div><input type="number" id="ny" step="0.0001" value="0">
+            <div class="xl xz">Z</div><input type="number" id="nz" step="0.0001" value="0">
+          </div>
+          <div style="height:7px"></div>
+          <button class="btn ba bl" onclick="applyManual()">이 좌표로 원점 이동</button>
+          <div class="hint-msg" style="margin-top:5px">Shift+클릭 → 그 지점으로 원점 즉시 이동</div>
+        </div>
+      </div>
+      <div class="panel" id="ep2" style="display:none">
+        <div class="ph">내보내기</div>
+        <div class="pb" style="display:flex;flex-direction:column;gap:6px">
+          <div class="sl" style="font-size:9px;color:var(--t3);letter-spacing:.08em;text-transform:uppercase;margin-bottom:2px">포맷 선택</div>
+          <div style="display:grid;grid-template-columns:1fr 1fr;gap:4px" id="fmtBtns">
+            <button class="btn" id="ef-ply"  onclick="setExportFmt('PLY')">PLY</button>
+            <button class="btn" id="ef-obj"  onclick="setExportFmt('OBJ')">OBJ</button>
+            <button class="btn" id="ef-sog"  onclick="setExportFmt('SOG')">SOG</button>
+            <button class="btn" id="ef-glb"  onclick="setExportFmt('GLB')" style="display:none">GLB</button>
+          </div>
+          <div style="height:2px"></div>
+          <div class="sl" style="font-size:9px;color:var(--t3);letter-spacing:.08em;text-transform:uppercase;margin-bottom:2px">파일명</div>
+          <input type="text" id="expFilename" style="width:100%;background:var(--bg);border:1px solid var(--bd);border-radius:var(--r);color:var(--t1);font-family:inherit;font-size:11px;padding:4px 7px;outline:none;" placeholder="output">
+          <div style="height:2px"></div>
+          <button class="btn bs bl" onclick="exportFile()" id="expBtn">다운로드</button>
+          <button class="btn bl" onclick="resetAll()">원점 초기화</button>
+        </div>
+      </div>
+    </div>
+  </div>
+  <div class="vwrap">
+    <canvas id="cv"></canvas>
+    <div class="hmsg" id="hm">
+      <div class="hi">⬡</div>
+      <div class="ht">OBJ / PLY / SOG 파일을 로드하세요<br>여러 파일 동시 선택 가능</div>
+    </div>
+    <div class="vbtns" id="vb" style="display:none">
+      <button class="vb" onclick="sv2('persp')">Persp</button>
+      <button class="vb" onclick="sv2('front')">Front</button>
+      <button class="vb" onclick="sv2('top')">Top</button>
+      <button class="vb" onclick="sv2('right')">Right</button>
+      <div style="height:2px"></div>
+      <button class="vb" id="mb" onclick="toggleMeshMode()">Mesh</button>
+      <button class="vb" id="wb" onclick="toggleWire()">Wire</button>
+      <button class="vb on" id="gb" onclick="toggleGrid()">Grid</button>
+      <button class="vb on" id="ab" onclick="toggleAxes()">Axes</button>
+    </div>
+    <div class="oind" id="oi" style="display:none">
+      <div class="cl"><span style="color:var(--text3);font-size:10px;letter-spacing:.08em">ORIGIN</span></div>
+      <div class="cl"><span class="xx">X</span><span id="ix">0.0000</span></div>
+      <div class="cl"><span class="xy">Y</span><span id="iy">0.0000</span></div>
+      <div class="cl"><span class="xz">Z</span><span id="iz">0.0000</span></div>
+    </div>
+  </div>
+</div>
+<div class="toast" id="toast"></div>
+
+<script src="https://cdnjs.cloudflare.com/ajax/libs/three.js/r128/three.min.js"></script>
+<script src="https://cdn.jsdelivr.net/npm/three@0.128.0/examples/js/loaders/GLTFLoader.js"></script>
+<script>
+var UZIP = {};
+
+(function(){
+	
+	var B = {
+		readUshort : function(buff,p)  {  return (buff[p]) | (buff[p+1]<<8);  },
+		writeUshort: function(buff,p,n){  buff[p] = (n)&255;  buff[p+1] = (n>>8)&255;  },
+		readUint   : function(buff,p)  {  return (buff[p+3]*(256*256*256)) + ((buff[p+2]<<16) | (buff[p+1]<< 8) | buff[p]);  },
+		writeUint  : function(buff,p,n){  buff[p]=n&255;  buff[p+1]=(n>>8)&255;  buff[p+2]=(n>>16)&255;  buff[p+3]=(n>>24)&255;  },
+		readASCII  : function(buff,p,l){  var s = "";  for(var i=0; i<l; i++) s += String.fromCharCode(buff[p+i]);  return s;    },
+		writeASCII : function(data,p,s){  for(var i=0; i<s.length; i++) data[p+i] = s.charCodeAt(i);  },
+		pad : function(n) { return n.length < 2 ? "0" + n : n; },
+		readIBM  : function(buff, p, l) {
+			var codes = [
+				0xc7, 0xfc, 0xe9, 0xe2, 0xe4, 0xe0, 0xe5, 0xe7, 0xea,   0xeb, 0xe8, 0xef, 0xee, 0xec, 0xc4, 0xc5,
+				0xc9, 0xe6, 0xc6, 0xf4, 0xf6, 0xf2, 0xfb, 0xf9, 0xff,   0xd6, 0xdc, 0xa2, 0xa3, 0xa5, 0xa7, 0x192,
+				0xe1, 0xed, 0xf3, 0xfa, 0xf1, 0xd1, 0xaa, 0xba, 0xbf, 0x2310, 0xac, 0xbd, 0xbc, 0xa1, 0xab, 0xbb
+			]
+			var out = "";
+			for(var i=0; i<l; i++) {
+				var cc = buff[p+i];
+				if     (cc<0x80) cc = cc;
+				else if(cc<0xb0) cc = codes[cc-0x80];
+				else             return null;
+				out += String.fromCharCode(cc);
+			}
+			return out;
+		},
+		readUTF8 : function(buff, p, l) {
+			var s = "", ns;
+			for(var i=0; i<l; i++) s += "%" + B.pad(buff[p+i].toString(16));
+			try {  ns = decodeURIComponent(s); }
+			catch(e) {  return B.readASCII(buff, p, l);  }
+			return  ns;
+		},
+		writeUTF8 : function(buff, p, str) {
+			var strl = str.length, i=0;
+			for(var ci=0; ci<strl; ci++)
+			{
+				var code = str.charCodeAt(ci);
+				if     ((code&(0xffffffff-(1<< 7)+1))==0) {  buff[p+i] = (     code     );  i++;  }
+				else if((code&(0xffffffff-(1<<11)+1))==0) {  buff[p+i] = (192|(code>> 6));  buff[p+i+1] = (128|((code>> 0)&63));  i+=2;  }
+				else if((code&(0xffffffff-(1<<16)+1))==0) {  buff[p+i] = (224|(code>>12));  buff[p+i+1] = (128|((code>> 6)&63));  buff[p+i+2] = (128|((code>>0)&63));  i+=3;  }
+				else if((code&(0xffffffff-(1<<21)+1))==0) {  buff[p+i] = (240|(code>>18));  buff[p+i+1] = (128|((code>>12)&63));  buff[p+i+2] = (128|((code>>6)&63));  buff[p+i+3] = (128|((code>>0)&63)); i+=4;  }
+				else throw "e";
+			}
+			return i;
+		},
+		sizeUTF8 : function(str) {
+			var strl = str.length, i=0;
+			for(var ci=0; ci<strl; ci++)
+			{
+				var code = str.charCodeAt(ci);
+				if     ((code&(0xffffffff-(1<< 7)+1))==0) {  i++ ;  }
+				else if((code&(0xffffffff-(1<<11)+1))==0) {  i+=2;  }
+				else if((code&(0xffffffff-(1<<16)+1))==0) {  i+=3;  }
+				else if((code&(0xffffffff-(1<<21)+1))==0) {  i+=4;  }
+				else throw "e";
+			}
+			return i;
+		}
+	}
+	
+	var crc = {
+		table : ( function() {
+		   var tab = new Uint32Array(256);
+		   for (var n=0; n<256; n++) {
+				var c = n;
+				for (var k=0; k<8; k++) {
+					if (c & 1)  c = 0xedb88320 ^ (c >>> 1);
+					else        c = c >>> 1;
+				}
+				tab[n] = c;  }    
+			return tab;  })(),
+		update : function(c, buf, off, len) {
+			for (var i=0; i<len; i++)  c = crc.table[(c ^ buf[off+i]) & 0xff] ^ (c >>> 8);
+			return c;
+		},
+		crc : function(b,o,l)  {  return crc.update(0xffffffff,b,o,l) ^ 0xffffffff;  }
+	}
+	
+	function adler(data,o,len) {
+		var a = 1, b = 0;
+		var off = o, end=o+len;
+		while(off<end) {
+			var eend = Math.min(off+5552, end);
+			while(off<eend) {
+				a += data[off++];
+				b += a;
+			}
+			a=a%65521;
+			b=b%65521;
+		}
+		return (b << 16) | a;
+	}
+	
+	function parseTar(data) {
+		var off = 0, out={};
+		while(off+1024<data.length) {
+			var no=off;  while(data[no]!=0) no++;
+			var nam = B.readASCII(data,off,no-off);  off+=100;
+			off+=24;
+			var sz = parseInt(B.readASCII(data,off,12),8);  off+=12;
+			var tm = parseInt(B.readASCII(data,off,12),8);  off+=12;
+			// console.log(nam, sz, tm);  
+			off+=8+1+100;
+			off+=6+2+32+32+8+8+155+12;
+		
+			out[nam] = data.slice(off,off+sz);
+			off+=sz;
+			
+			var ex = off&0x1ff;  if(ex!=0) off+=512-ex;
+		}
+		return out;
+	}
+	/*
+	var parse7z = function() {
+		var rUs = B.readUshort, rUi = B.readUint;
+		var data, off;
+		
+		function NUMBER() {
+			var v = data[off++];
+			if     ((v&128)==0) return v;
+			else if((v& 64)==0) return ((((((v&63)<<8)+data[off++])    )           )   );
+			else if((v& 32)==0) return ((((((v&31)<<8)+data[off++])<<8)+data[off++])   );
+			else if((v& 16)==0) return ((((((v&31)<<8)+data[off++])<<8)+data[off++])<<8)+data[off++];
+			else throw v.toString(2);
+		}
+		
+		function readProp() {
+			var ID = data[off++];  console.log(ID.toString(16));
+			
+			if     (ID==0x17) readProp(off);  // EncodedHeader
+			else if(ID==0x06) { 			  // PackInfo
+				var pos = NUMBER();  
+				var cnt = NUMBER();  if(cnt!=1) throw "e";
+				
+				console.log(pos, cnt);
+				
+				console.log(data.slice(off));
+				
+				var siz = readProp();  console.log(siz);
+				
+				console.log(data.slice(off));
+				
+				var crc = readProp();  console.log(crc);
+				
+				
+				console.log(data.slice(off));
+			}
+			else if(ID==0x09) { 			 // Size
+				return NUMBER();
+			}
+			else throw ID;
+			
+		}
+		
+		function pars(_d) {
+			data = _d;  off=8;
+			
+			var sign = [55, 122, 188, 175, 39, 28, 0, 4];
+			for(var i=0; i<8; i++) if(data[i]!=sign[i]) throw "e";
+			
+			var crc = rUi(data,off);  off+=4;
+			
+			var nho = rUi(data,off);  off+=8;
+			var nhs = rUi(data,off);  off+=8;
+			var nhc = rUi(data,off);  off+=4;
+			console.log(nho,nhs,nhc);
+			
+			//var hdr=data[off++];
+			
+			//console.log(hdr);
+			
+			off = 32+nho;
+			readProp();
+			
+			
+			
+			
+			
+			console.log(data.slice(off));  throw "e";
+		}
+	
+		return pars;
+	}();
+	*/
+
+	function parse(buf, onlyNames)	// ArrayBuffer
+	{
+		var rUs = B.readUshort, rUi = B.readUint, o = 0, out = {};
+		var data = new Uint8Array(buf);
+		if(data.length>257+6 && B.readASCII(data,257,6)=="ustar ") return parseTar(data);
+		//if(B.readASCII(data,0,2)=="7z") return parse7z(data);
+		
+		var eocd = data.length-4;
+		
+		while(rUi(data, eocd)!=0x06054b50) eocd--;
+		
+		var o = eocd;
+		o+=4;	// sign  = 0x06054b50
+		o+=4;  // disks = 0;
+		var cnu = rUs(data, o);  o+=2;
+		var cnt = rUs(data, o);  o+=2;
+				
+		var csize = rUi(data, o);  o+=4;
+		var coffs = rUi(data, o);  o+=4;
+		
+		o = coffs;
+		for(var i=0; i<cnu; i++)
+		{
+			var sign = rUi(data, o);  o+=4;
+			o += 4;  // versions;
+			o += 4;  // flag + compr
+			var time = _readTime(data,o);  o += 4;  // time
+			
+			var crc32 = rUi(data, o);  o+=4;
+			var csize = rUi(data, o);  o+=4;
+			var usize = rUi(data, o);  o+=4;
+			
+			var nl = rUs(data, o), el = rUs(data, o+2), cl = rUs(data, o+4);  o += 6;  // name, extra, comment
+			o += 8;  // disk, attribs
+			var roff = rUi(data, o);  o+=4;
+			
+			o += nl;
+			
+			var lo=0;
+			while(lo<el) {
+				var id=rUs(data,o+lo);  lo+=2;
+				var sz=rUs(data,o+lo);  lo+=2;
+				if(id==1) {  // Zip64
+					if(usize==0xffffffff) {  usize=rUi(data,o+lo);  lo+=8;  }
+					if(csize==0xffffffff) {  csize=rUi(data,o+lo);  lo+=8;  }
+					if(roff ==0xffffffff) {  roff =rUi(data,o+lo);  lo+=8;  }
+				}
+				else lo+=sz;
+			}
+			
+			o += el + cl;
+			
+			_readLocal(data, roff, out, csize, usize, onlyNames);
+		}
+		//console.log(out);
+		return out;
+	}
+
+	function _readTime(data,o) {
+		var time = B.readUshort(data,o), date = B.readUshort(data,o+2);
+		var year = 1980+(date>>>9);
+		var mont = (date>>>5)&15;
+		var day  = (date)&31;
+		//console.log(year,mont,day);
+		
+		var hour = (time>>>11);
+		var minu = (time>>> 5)&63;
+		var seco = 2*(time&31);
+		
+		var stamp = new Date(year,mont,day,hour,minu,seco).getTime();
+		
+		//console.log(date,time);
+		return stamp;
+	}
+	function _writeTime(data,o,stamp) {
+		var dt = new Date(stamp);
+		var date = ((dt.getFullYear()-1980)<<9) | ((dt.getMonth()+1)<<5) | dt.getDate();
+		var time = (dt.getHours()<<11) | (dt.getMinutes()<<5) | (dt.getSeconds()>>>1);
+		B.writeUshort(data,o,time);
+		B.writeUshort(data,o+2,date);
+	}
+
+
+	function _readLocal(data, o, out, csize, usize, onlyNames)
+	{
+		var rUs = B.readUshort, rUi = B.readUint;
+		var sign  = rUi(data, o);  o+=4;
+		var ver   = rUs(data, o);  o+=2;
+		var gpflg = rUs(data, o);  o+=2;
+		//if((gpflg&8)!=0) throw "unknown sizes";
+		var cmpr  = rUs(data, o);  o+=2;
+		
+		var time  = _readTime(data,o);  o+=4;
+		
+		var crc32 = rUi(data, o);  o+=4;
+		//var csize = rUi(data, o);  o+=4;
+		//var usize = rUi(data, o);  o+=4;
+		o+=8;
+			
+		var nlen  = rUs(data, o);  o+=2;
+		var elen  = rUs(data, o);  o+=2;
+			
+		var name =  (gpflg&2048)==0 ? B.readIBM(data,o,nlen) : B.readUTF8(data, o, nlen);  
+		if(name==null) name=B.readUTF8(data, o, nlen);
+		o += nlen;  //console.log(name);
+		o += elen;
+				
+		//console.log(sign.toString(16), ver, gpflg, cmpr, crc32.toString(16), "csize, usize", csize, usize, nlen, elen, name, o);
+		if(onlyNames) {  out[name]={size:usize, csize:csize};  return;  }   
+		var file = new Uint8Array(data.buffer, o);
+		if(gpflg&1) {  out[name] = new Uint8Array(0);  alert("ZIPs with a password are not supported.",3000);  }
+		else if(cmpr==0) out[name] = new Uint8Array(file.buffer.slice(o, o+csize));
+		else if(cmpr==8) {
+			var buf = new Uint8Array(usize);  inflateRaw(file, buf);
+			/*var nbuf = pako["inflateRaw"](file);
+			if(usize>8514000) {
+				//console.log(PUtils.readASCII(buf , 8514500, 500));
+				//console.log(PUtils.readASCII(nbuf, 8514500, 500));
+			}
+			for(var i=0; i<buf.length; i++) if(buf[i]!=nbuf[i]) {  console.log(buf.length, nbuf.length, usize, i);  throw "e";  }
+			*/
+			out[name] = buf;
+		}
+		else if(cmpr==14 && window["LZMA"]) {
+			var vsn = rUs(file,0);
+			var siz = rUs(file,2);  if(siz!=5) throw "unknown LZMA header";
+			
+			var prp = file[4];
+			var dictSize = rUi(file,5);
+			var lc = prp % 9;
+			prp = ~~(prp / 9);
+			var lp = prp % 5;
+			var pb = ~~(prp / 5);
+			//console.log(vsn,siz,dictSize,lc,lp,pb);
+			
+			//console.log(file);
+			var time = Date.now();
+			var buf = out[name] = new Uint8Array(usize);
+						
+			var dec = new window["LZMA"]["Decoder"]();
+			dec["setProperties"]({ "dsz":dictSize, "lc":lc, "lp":lp, "pb":pb });
+			dec["decodeBody"](new Uint8Array(data.buffer,o+9),buf, usize);
+			
+			//console.log(Date.now()-time);
+		}
+		else throw "unknown compression method: "+cmpr;
+	}
+	
+	function UStream(buf) {  this.buf = buf;  this.off = 0;  }
+	UStream.prototype["readByte"]  = function(   ) {  return this.buf[this.off++];  }
+	UStream.prototype["writeByte"] = function(b  ) {  this.buf[this.off++] = b;     }
+	UStream.prototype["writeBytes"]= function(a,s) {  a = new Uint8Array(a.buffer,a.byteOffset,Math.min(a.length,this.buf.length-this.off));  this.buf.set(a,this.off);  this.off+=a.length;  }
+
+	function inflateRaw(file, buf) {  return UZIP["F"]["inflate"](file, buf);  }
+	function inflate(file, buf) { 
+		var CMF = file[0], FLG = file[1];
+		if(CMF==31 && FLG==139) {  // GZIP
+			var CM = file[2], FLG = file[3];  if(CM!=8) throw CM;  /* 8 is DEFLATE */
+			var off = 4;  off+=4;  // MTIME
+			off+=2;  // XFL, OS
+			if((FLG& 4)!=0) throw "e";  // FEXTRA
+			if((FLG& 8)!=0) {           // FNAME
+				while(file[off]!=0) off++;  off++;
+			}
+			if((FLG&16)!=0) throw "e";  // FCOMMENT
+			if((FLG& 2)!=0) throw "e";  // FHCR
+			return inflateRaw(new Uint8Array(file.buffer, file.byteOffset+off, file.length-off-8), buf);  
+		}
+		var CM = (CMF&15), CINFO = (CMF>>>4);
+		//console.log(CM, CINFO,CMF,FLG);
+		return inflateRaw(new Uint8Array(file.buffer, file.byteOffset+2, file.length-6), buf);  
+	}
+	function deflate(data, opts/*, buf, off*/) {
+		if(opts==null) opts={"level":6};
+		var off=0, buf=new Uint8Array(50+Math.floor(data.length*1.1));
+		buf[off]=120;  buf[off+1]=156;  off+=2;
+		off = UZIP["F"]["deflateRaw"](data, buf, off, opts["level"]);
+		var crc = adler(data, 0, data.length);
+		buf[off+0]=((crc>>>24)&255); 
+		buf[off+1]=((crc>>>16)&255); 
+		buf[off+2]=((crc>>> 8)&255); 
+		buf[off+3]=((crc>>> 0)&255); 	
+		return new Uint8Array(buf.buffer, 0, off+4);
+	}
+	function deflateRaw(data, opts) {
+		if(opts==null) opts={"level":6};
+		var buf=new Uint8Array(50+Math.floor(data.length*1.1));
+		var off = UZIP["F"]["deflateRaw"](data, buf, off, opts["level"]);
+		return new Uint8Array(buf.buffer, 0, off);
+	}
+
+
+	function encode(obj, noCmpr) {
+		if(noCmpr==null) noCmpr=false;
+		var tot = 0, wUi = B.writeUint, wUs = B.writeUshort;
+		var zpd = {};
+		for(var p in obj) {  var cpr = !_noNeed(p) && !noCmpr, buf = obj[p], cr = crc.crc(buf,0,buf.length); 
+			zpd[p] = {  cpr:cpr, usize:buf.length, crc:cr, file: (cpr ? deflateRaw(buf) : buf)  };  }
+		
+		for(var p in zpd) tot += zpd[p].file.length + 30 + 46 + 2*B.sizeUTF8(p);
+		tot +=  22;
+		
+		var data = new Uint8Array(tot), o = 0;
+		var fof = []
+		
+		for(var p in zpd) {
+			var file = zpd[p];  fof.push(o);
+			o = _writeHeader(data, o, p, file, 0);
+		}
+		var i=0, ioff = o;
+		for(var p in zpd) {
+			var file = zpd[p];  fof.push(o);
+			o = _writeHeader(data, o, p, file, 1, fof[i++]);		
+		}
+		var csize = o-ioff;
+		
+		wUi(data, o, 0x06054b50);  o+=4;
+		o += 4;  // disks
+		wUs(data, o, i);  o += 2;
+		wUs(data, o, i);  o += 2;	// number of c d records
+		wUi(data, o, csize);  o += 4;
+		wUi(data, o, ioff );  o += 4;
+		o += 2;
+		return data.buffer;
+	}
+	// no need to compress .PNG, .ZIP, .JPEG ....
+	function _noNeed(fn) {  var ext = fn.split(".").pop().toLowerCase();  return ["png","jpg","jpeg","webp","zip","mp3","mp4"].indexOf(ext)!=-1;  }
+
+	function _writeHeader(data, o, p, obj, t, roff)
+	{
+		// it is a task of a user to provide valid file names
+		//var bad = "#%&{}\<>*?$'\":@+`|=";
+		//for(var i=0; i<p.length; i++) if(bad.indexOf(p[i])!=-1) p = p.slice(0,i)+"_"+p.slice(i+1);
+		
+		var wUi = B.writeUint, wUs = B.writeUshort;
+		var file = obj.file;
+		
+		wUi(data, o, t==0 ? 0x04034b50 : 0x02014b50);  o+=4; // sign
+		if(t==1) o+=2;  // ver made by
+		wUs(data, o, 20);  o+=2;	// ver
+		wUs(data, o,  2048);  o+=2;    // gflip
+		wUs(data, o,  obj.cpr?8:0);  o+=2;	// cmpr
+			
+		_writeTime(data,o,Date.now());  o+=4;//wUi(data, o,  0);  o+=4;	// time		
+		wUi(data, o, obj.crc);  o+=4;	// crc32
+		wUi(data, o, file.length);  o+=4;	// csize
+		wUi(data, o, obj.usize);  o+=4;	// usize
+			
+		wUs(data, o, B.sizeUTF8(p));  o+=2;	// nlen
+		wUs(data, o, 0);  o+=2;	// elen
+		
+		if(t==1) {
+			o += 2;  // comment length
+			o += 2;  // disk number
+			o += 6;  // attributes
+			wUi(data, o, roff);  o+=4;	// usize
+		}
+		var nlen = B.writeUTF8(data, o, p);  o+= nlen;	
+		if(t==0) {  data.set(file, o);  o += file.length;  }
+		return o;
+	}
+
+	
+	UZIP["crc"  ] = crc;
+	UZIP["adler"  ] = adler;
+	
+	UZIP["inflate"   ] = inflate;
+	UZIP["inflateRaw"] = inflateRaw;
+	UZIP["deflate"   ] = deflate;
+	UZIP["deflateRaw"] = deflateRaw;
+	UZIP["parse"     ] = parse;
+	UZIP["encode"    ] = encode;
+})();
+
+
+
+
+
+
+(function() {
+	
+	var U = (function(){
+		var u16=Uint16Array, u32=Uint32Array;
+		return {
+			next_code : new u16(16),
+			bl_count  : new u16(16),
+			ordr : [ 16, 17, 18, 0, 8, 7, 9, 6, 10, 5, 11, 4, 12, 3, 13, 2, 14, 1, 15 ],
+			of0  : [3,4,5,6,7,8,9,10,11,13,15,17,19,23,27,31,35,43,51,59,67,83,99,115,131,163,195,227,258,999,999,999],
+			exb  : [0,0,0,0,0,0,0, 0, 1, 1, 1, 1, 2, 2, 2, 2, 3, 3, 3, 3, 4, 4, 4,  4,  5,  5,  5,  5,  0,  0,  0,  0],
+			ldef : new u16(32),
+			df0  : [1,2,3,4,5,7,9,13,17,25,33,49,65,97,129,193,257,385,513,769,1025,1537,2049,3073,4097,6145,8193,12289,16385,24577, 65535, 65535],
+			dxb  : [0,0,0,0,1,1,2, 2, 3, 3, 4, 4, 5, 5,  6,  6,  7,  7,  8,  8,   9,   9,  10,  10,  11,  11,  12,   12,   13,   13,     0,     0],
+			ddef : new u32(32),
+			flmap: new u16(  512),  fltree: [],
+			fdmap: new u16(   32),  fdtree: [],
+			lmap : new u16(32768),  ltree : [],  ttree:[],
+			dmap : new u16(32768),  dtree : [],
+			imap : new u16(  512),  itree : [],
+			//rev9 : new u16(  512)
+			rev15: new u16(1<<15),
+			lhst : new u32(286), dhst : new u32( 30), ihst : new u32(19),
+			lits : new u32(15000),
+			strt : new u16(1<<16),
+			prev : new u16(1<<15)
+		};  
+	})();
+	
+	function makeCodes(tree, MAX_BITS) {  // code, length
+		var max_code = tree.length;
+		var code, bits, n, i, len;
+		
+		var bl_count = U.bl_count;  for(var i=0; i<=MAX_BITS; i++) bl_count[i]=0;
+		for(i=1; i<max_code; i+=2) bl_count[tree[i]]++;
+		
+		var next_code = U.next_code;	// smallest code for each length
+		
+		code = 0;
+		bl_count[0] = 0;
+		for (bits = 1; bits <= MAX_BITS; bits++) {
+			code = (code + bl_count[bits-1]) << 1;
+			next_code[bits] = code;
+		}
+		
+		for (n = 0; n < max_code; n+=2) {
+			len = tree[n+1];
+			if (len != 0) {
+				tree[n] = next_code[len];
+				next_code[len]++;
+			}
+		}
+	}
+	function codes2map(tree, MAX_BITS, map) {
+		var max_code = tree.length;
+		var r15 = U.rev15;
+		for(var i=0; i<max_code; i+=2) if(tree[i+1]!=0)  {
+			var lit = i>>1;
+			var cl = tree[i+1], val = (lit<<4)|cl; // :  (0x8000 | (U.of0[lit-257]<<7) | (U.exb[lit-257]<<4) | cl);
+			var rest = (MAX_BITS-cl), i0 = tree[i]<<rest, i1 = i0 + (1<<rest);
+			//tree[i]=r15[i0]>>>(15-MAX_BITS);
+			while(i0!=i1) {
+				var p0 = r15[i0]>>>(15-MAX_BITS);
+				map[p0]=val;  i0++;
+			}
+		}
+	}
+	function revCodes(tree, MAX_BITS) {
+		var r15 = U.rev15, imb = 15-MAX_BITS;
+		for(var i=0; i<tree.length; i+=2) {  var i0 = (tree[i]<<(MAX_BITS-tree[i+1]));  tree[i] = r15[i0]>>>imb;  }
+	}
+
+	// used only in deflate
+	function _putsE(dt, pos, val   ) {  val = val<<(pos&7);  var o=(pos>>>3);  dt[o]|=val;  dt[o+1]|=(val>>>8);                        }
+	function _putsF(dt, pos, val   ) {  val = val<<(pos&7);  var o=(pos>>>3);  dt[o]|=val;  dt[o+1]|=(val>>>8);  dt[o+2]|=(val>>>16);  }
+
+	function _bitsE(dt, pos, length) {  return ((dt[pos>>>3] | (dt[(pos>>>3)+1]<<8)                        )>>>(pos&7))&((1<<length)-1);  }
+	function _bitsF(dt, pos, length) {  return ((dt[pos>>>3] | (dt[(pos>>>3)+1]<<8) | (dt[(pos>>>3)+2]<<16))>>>(pos&7))&((1<<length)-1);  }
+	
+	function _get17(dt, pos) {	// return at least 17 meaningful bytes
+		return (dt[pos>>>3] | (dt[(pos>>>3)+1]<<8) | (dt[(pos>>>3)+2]<<16) )>>>(pos&7);
+	}
+	function _get25(dt, pos) {	// return at least 17 meaningful bytes
+		return (dt[pos>>>3] | (dt[(pos>>>3)+1]<<8) | (dt[(pos>>>3)+2]<<16) | (dt[(pos>>>3)+3]<<24) )>>>(pos&7);
+	}
+	
+
+	(function(){	
+		var len = 1<<15;
+		for(var i=0; i<len; i++) {
+			var x = i;
+			x = (((x & 0xaaaaaaaa) >>> 1) | ((x & 0x55555555) << 1));
+			x = (((x & 0xcccccccc) >>> 2) | ((x & 0x33333333) << 2));
+			x = (((x & 0xf0f0f0f0) >>> 4) | ((x & 0x0f0f0f0f) << 4));
+			x = (((x & 0xff00ff00) >>> 8) | ((x & 0x00ff00ff) << 8));
+			U.rev15[i] = (((x >>> 16) | (x << 16)))>>>17;
+		}
+		
+		function pushV(tgt, n, sv) {  while(n--!=0) tgt.push(0,sv);  }
+		
+		for(var i=0; i<32; i++) {  U.ldef[i]=(U.of0[i]<<3)|U.exb[i];  U.ddef[i]=(U.df0[i]<<4)|U.dxb[i];  }
+		
+		pushV(U.fltree, 144, 8);  pushV(U.fltree, 255-143, 9);  pushV(U.fltree, 279-255, 7);  pushV(U.fltree,287-279,8);
+		/*
+		var i = 0;
+		for(; i<=143; i++) U.fltree.push(0,8);
+		for(; i<=255; i++) U.fltree.push(0,9);
+		for(; i<=279; i++) U.fltree.push(0,7);
+		for(; i<=287; i++) U.fltree.push(0,8);
+		*/
+		makeCodes(U.fltree, 9);
+		codes2map(U.fltree, 9, U.flmap);
+		revCodes (U.fltree, 9)
+		
+		pushV(U.fdtree,32,5);
+		//for(i=0;i<32; i++) U.fdtree.push(0,5);
+		makeCodes(U.fdtree, 5);
+		codes2map(U.fdtree, 5, U.fdmap);
+		revCodes (U.fdtree, 5)
+		
+		pushV(U.itree,19,0);  pushV(U.ltree,286,0);  pushV(U.dtree,30,0);  pushV(U.ttree,320,0);
+		/*
+		for(var i=0; i< 19; i++) U.itree.push(0,0);
+		for(var i=0; i<286; i++) U.ltree.push(0,0);
+		for(var i=0; i< 30; i++) U.dtree.push(0,0);
+		for(var i=0; i<320; i++) U.ttree.push(0,0);
+		*/
+	})();
+
+	function deflateRaw(data, out, opos, lvl) {	
+		var opts = [
+		/*
+			 ush good_length; /* reduce lazy search above this match length 
+			 ush max_lazy;    /* do not perform lazy search above this match length 
+			 ush nice_length; /* quit search above this match length 
+		*/
+		/*      good lazy nice chain */
+		/* 0 */ [ 0,   0,   0,    0,0],  /* store only */
+		/* 1 */ [ 4,   4,   8,    4,0], /* max speed, no lazy matches */
+		/* 2 */ [ 4,   5,  16,    8,0],
+		/* 3 */ [ 4,   6,  16,   16,0],
+
+		/* 4 */ [ 4,  10,  16,   32,0],  /* lazy matches */
+		/* 5 */ [ 8,  16,  32,   32,0],
+		/* 6 */ [ 8,  16, 128,  128,0],
+		/* 7 */ [ 8,  32, 128,  256,0],
+		/* 8 */ [32, 128, 258, 1024,1],
+		/* 9 */ [32, 258, 258, 4096,1]]; /* max compression */
+		
+		var opt = opts[lvl];
+		
+		
+		//var U = UZIP.F.U, goodIndex = UZIP.F._goodIndex, hash = UZIP.F._hash, putsE = UZIP.F._putsE;
+		var i = 0, pos = opos<<3, cvrd = 0, dlen = data.length;
+		
+		if(lvl==0) {
+			while(i<dlen) {   var len = Math.min(0xffff, dlen-i);
+				_putsE(out, pos, (i+len==dlen ? 1 : 0));  pos = _copyExact(data, i, len, out, pos+8);  i += len;  }
+			return pos>>>3;
+		}
+
+		var lits = U.lits, strt=U.strt, prev=U.prev, li=0, lc=0, bs=0, ebits=0, c=0, nc=0;  // last_item, literal_count, block_start
+		if(dlen>2) {  nc=_hash(data,0);  strt[nc]=0;  }
+		var nmch=0,nmci=0;
+		
+		for(i=0; i<dlen; i++)  {
+			c = nc;
+			//*
+			if(i+1<dlen-2) {
+				nc = _hash(data, i+1);
+				var ii = ((i+1)&0x7fff);
+				prev[ii]=strt[nc];
+				strt[nc]=ii;
+			} //*/
+			if(cvrd<=i) {
+				if((li>14000 || lc>26697) && (dlen-i)>100) {
+					if(cvrd<i) {  lits[li]=i-cvrd;  li+=2;  cvrd=i;  }
+					pos = _writeBlock(((i==dlen-1) || (cvrd==dlen))?1:0, lits, li, ebits, data,bs,i-bs, out, pos);  li=lc=ebits=0;  bs=i;
+				}
+				
+				var mch = 0;
+				//if(nmci==i) mch= nmch;  else 
+				if(i<dlen-2) mch = _bestMatch(data, i, prev, c, Math.min(opt[2],dlen-i), opt[3]);
+				/*
+				if(mch!=0 && opt[4]==1 && (mch>>>16)<opt[1] && i+1<dlen-2) {
+					nmch = UZIP.F._bestMatch(data, i+1, prev, nc, opt[2], opt[3]);  nmci=i+1;
+					//var mch2 = UZIP.F._bestMatch(data, i+2, prev, nnc);  //nmci=i+1;
+					if((nmch>>>16)>(mch>>>16)) mch=0;
+				}//*/
+				var len = mch>>>16, dst = mch&0xffff;  //if(i-dst<0) throw "e";
+				if(mch!=0) { 
+					var len = mch>>>16, dst = mch&0xffff;  //if(i-dst<0) throw "e";
+					var lgi = _goodIndex(len, U.of0);  U.lhst[257+lgi]++; 
+					var dgi = _goodIndex(dst, U.df0);  U.dhst[    dgi]++;  ebits += U.exb[lgi] + U.dxb[dgi]; 
+					lits[li] = (len<<23)|(i-cvrd);  lits[li+1] = (dst<<16)|(lgi<<8)|dgi;  li+=2;
+					cvrd = i + len;  
+				}
+				else {	U.lhst[data[i]]++;  }
+				lc++;
+			}
+		}
+		if(bs!=i || data.length==0) {
+			if(cvrd<i) {  lits[li]=i-cvrd;  li+=2;  cvrd=i;  }
+			pos = _writeBlock(1, lits, li, ebits, data,bs,i-bs, out, pos);  li=0;  lc=0;  li=lc=ebits=0;  bs=i;
+		}
+		while((pos&7)!=0) pos++;
+		return pos>>>3;
+	}
+	function _bestMatch(data, i, prev, c, nice, chain) {
+		var ci = (i&0x7fff), pi=prev[ci];  
+		//console.log("----", i);
+		var dif = ((ci-pi + (1<<15)) & 0x7fff);  if(pi==ci || c!=_hash(data,i-dif)) return 0;
+		var tl=0, td=0;  // top length, top distance
+		var dlim = Math.min(0x7fff, i);
+		while(dif<=dlim && --chain!=0 && pi!=ci /*&& c==UZIP.F._hash(data,i-dif)*/) {
+			if(tl==0 || (data[i+tl]==data[i+tl-dif])) {
+				var cl = _howLong(data, i, dif);
+				if(cl>tl) {  
+					tl=cl;  td=dif;  if(tl>=nice) break;    //* 
+					if(dif+2<cl) cl = dif+2;
+					var maxd = 0; // pi does not point to the start of the word
+					for(var j=0; j<cl-2; j++) {
+						var ei =  (i-dif+j+ (1<<15)) & 0x7fff;
+						var li = prev[ei];
+						var curd = (ei-li + (1<<15)) & 0x7fff;
+						if(curd>maxd) {  maxd=curd;  pi = ei; }
+					}  //*/
+				}
+			}
+			
+			ci=pi;  pi = prev[ci];
+			dif += ((ci-pi + (1<<15)) & 0x7fff);
+		}
+		return (tl<<16)|td;
+	}
+	function _howLong(data, i, dif) {
+		if(data[i]!=data[i-dif] || data[i+1]!=data[i+1-dif] || data[i+2]!=data[i+2-dif]) return 0;
+		var oi=i, l = Math.min(data.length, i+258);  i+=3;
+		//while(i+4<l && data[i]==data[i-dif] && data[i+1]==data[i+1-dif] && data[i+2]==data[i+2-dif] && data[i+3]==data[i+3-dif]) i+=4;
+		while(i<l && data[i]==data[i-dif]) i++;
+		return i-oi;
+	}
+	function _hash(data, i) {
+		return (((data[i]<<8) | data[i+1])+(data[i+2]<<4))&0xffff;
+		//var hash_shift = 0, hash_mask = 255;
+		//var h = data[i+1] % 251;
+		//h = (((h << 8) + data[i+2]) % 251);
+		//h = (((h << 8) + data[i+2]) % 251);
+		//h = ((h<<hash_shift) ^ (c) ) & hash_mask;
+		//return h | (data[i]<<8);
+		//return (data[i] | (data[i+1]<<8));
+	}
+	//UZIP.___toth = 0;
+	//UZIP.saved = 0;
+	function _writeBlock(BFINAL, lits, li, ebits, data,o0,l0, out, pos) {
+		//var U = UZIP.F.U, putsF = UZIP.F._putsF, putsE = UZIP.F._putsE;
+		
+		//*
+		var T, ML, MD, MH, numl, numd, numh, lset, dset;  U.lhst[256]++;
+		T = getTrees(); ML=T[0]; MD=T[1]; MH=T[2]; numl=T[3]; numd=T[4]; numh=T[5]; lset=T[6]; dset=T[7];
+		
+		var cstSize = (((pos+3)&7)==0 ? 0 : 8-((pos+3)&7)) + 32 + (l0<<3);
+		var fxdSize = ebits + contSize(U.fltree, U.lhst) + contSize(U.fdtree, U.dhst);
+		var dynSize = ebits + contSize(U.ltree , U.lhst) + contSize(U.dtree , U.dhst);
+		dynSize    += 14 + 3*numh + contSize(U.itree, U.ihst) + (U.ihst[16]*2 + U.ihst[17]*3 + U.ihst[18]*7);
+		
+		for(var j=0; j<286; j++) U.lhst[j]=0;   for(var j=0; j<30; j++) U.dhst[j]=0;   for(var j=0; j<19; j++) U.ihst[j]=0;
+		//*/
+		var BTYPE = (cstSize<fxdSize && cstSize<dynSize) ? 0 : ( fxdSize<dynSize ? 1 : 2 );
+		_putsF(out, pos, BFINAL);  _putsF(out, pos+1, BTYPE);  pos+=3;
+		
+		var opos = pos;
+		if(BTYPE==0) {
+			while((pos&7)!=0) pos++;
+			pos = _copyExact(data, o0, l0, out, pos);
+		}
+		else {
+			var ltree, dtree;
+			if(BTYPE==1) {  ltree=U.fltree;  dtree=U.fdtree;  }
+			if(BTYPE==2) {	
+				makeCodes(U.ltree, ML);  revCodes(U.ltree, ML);
+				makeCodes(U.dtree, MD);  revCodes(U.dtree, MD);
+				makeCodes(U.itree, MH);  revCodes(U.itree, MH);
+				
+				ltree = U.ltree;  dtree = U.dtree;
+				
+				_putsE(out, pos,numl-257);  pos+=5;  // 286
+				_putsE(out, pos,numd-  1);  pos+=5;  // 30
+				_putsE(out, pos,numh-  4);  pos+=4;  // 19
+				
+				for(var i=0; i<numh; i++) _putsE(out, pos+i*3, U.itree[(U.ordr[i]<<1)+1]);   pos+=3* numh;
+				pos = _codeTiny(lset, U.itree, out, pos);
+				pos = _codeTiny(dset, U.itree, out, pos);
+			}
+			
+			var off=o0;
+			for(var si=0; si<li; si+=2) {
+				var qb=lits[si], len=(qb>>>23), end = off+(qb&((1<<23)-1));
+				while(off<end) pos = _writeLit(data[off++], ltree, out, pos);
+				
+				if(len!=0) {
+					var qc = lits[si+1], dst=(qc>>16), lgi=(qc>>8)&255, dgi=(qc&255);
+					pos = _writeLit(257+lgi, ltree, out, pos);
+					_putsE(out, pos, len-U.of0[lgi]);  pos+=U.exb[lgi];
+					
+					pos = _writeLit(dgi, dtree, out, pos);
+					_putsF(out, pos, dst-U.df0[dgi]);  pos+=U.dxb[dgi];  off+=len;
+				}
+			}
+			pos = _writeLit(256, ltree, out, pos);
+		}
+		//console.log(pos-opos, fxdSize, dynSize, cstSize);
+		return pos;
+	}
+	function _copyExact(data,off,len,out,pos) {
+		var p8 = (pos>>>3);
+		out[p8]=(len);  out[p8+1]=(len>>>8);  out[p8+2]=255-out[p8];  out[p8+3]=255-out[p8+1];  p8+=4;
+		out.set(new Uint8Array(data.buffer, off, len), p8);
+		//for(var i=0; i<len; i++) out[p8+i]=data[off+i];
+		return pos + ((len+4)<<3);
+	}
+	/*
+		Interesting facts:
+		- decompressed block can have bytes, which do not occur in a Huffman tree (copied from the previous block by reference)
+	*/
+
+	function getTrees() {
+		var ML = _hufTree(U.lhst, U.ltree, 15);
+		var MD = _hufTree(U.dhst, U.dtree, 15);
+		var lset = [], numl = _lenCodes(U.ltree, lset);
+		var dset = [], numd = _lenCodes(U.dtree, dset);
+		for(var i=0; i<lset.length; i+=2) U.ihst[lset[i]]++;
+		for(var i=0; i<dset.length; i+=2) U.ihst[dset[i]]++;
+		var MH = _hufTree(U.ihst, U.itree,  7);
+		var numh = 19;  while(numh>4 && U.itree[(U.ordr[numh-1]<<1)+1]==0) numh--;
+		return [ML, MD, MH, numl, numd, numh, lset, dset];
+	}
+	function getSecond(a) {  var b=[];  for(var i=0; i<a.length; i+=2) b.push  (a[i+1]);  return b;  }
+	function nonZero(a) {  var b= "";  for(var i=0; i<a.length; i+=2) if(a[i+1]!=0)b+=(i>>1)+",";  return b;  }
+	function contSize(tree, hst) {  var s=0;  for(var i=0; i<hst.length; i++) s+= hst[i]*tree[(i<<1)+1];  return s;  }
+	function _codeTiny(set, tree, out, pos) {
+		for(var i=0; i<set.length; i+=2) {
+			var l = set[i], rst = set[i+1];  //console.log(l, pos, tree[(l<<1)+1]);
+			pos = _writeLit(l, tree, out, pos);
+			var rsl = l==16 ? 2 : (l==17 ? 3 : 7);
+			if(l>15) {  _putsE(out, pos, rst, rsl);  pos+=rsl;  }
+		}
+		return pos;
+	}
+	function _lenCodes(tree, set) {
+		var len=tree.length;  while(len!=2 && tree[len-1]==0) len-=2;  // when no distances, keep one code with length 0
+		for(var i=0; i<len; i+=2) {
+			var l = tree[i+1], nxt = (i+3<len ? tree[i+3]:-1),  nnxt = (i+5<len ? tree[i+5]:-1),  prv = (i==0 ? -1 : tree[i-1]);
+			if(l==0 && nxt==l && nnxt==l) {
+				var lz = i+5;
+				while(lz+2<len && tree[lz+2]==l) lz+=2;
+				var zc = Math.min((lz+1-i)>>>1, 138);
+				if(zc<11) set.push(17, zc-3);
+				else set.push(18, zc-11);
+				i += zc*2-2;
+			}
+			else if(l==prv && nxt==l && nnxt==l) {
+				var lz = i+5;
+				while(lz+2<len && tree[lz+2]==l) lz+=2;
+				var zc = Math.min((lz+1-i)>>>1, 6);
+				set.push(16, zc-3);
+				i += zc*2-2;
+			}
+			else set.push(l, 0);
+		}
+		return len>>>1;
+	}
+	function _hufTree(hst, tree, MAXL) {
+		var list=[], hl = hst.length, tl=tree.length, i=0;
+		for(i=0; i<tl; i+=2) {  tree[i]=0;  tree[i+1]=0;  }	
+		for(i=0; i<hl; i++) if(hst[i]!=0) list.push({lit:i, f:hst[i]});
+		var end = list.length, l2=list.slice(0);
+		if(end==0) return 0;  // empty histogram (usually for dist)
+		if(end==1) {  var lit=list[0].lit, l2=lit==0?1:0;  tree[(lit<<1)+1]=1;  tree[(l2<<1)+1]=1;  return 1;  }
+		list.sort(function(a,b){return a.f-b.f;});
+		var a=list[0], b=list[1], i0=0, i1=1, i2=2;  list[0]={lit:-1,f:a.f+b.f,l:a,r:b,d:0};
+		while(i1!=end-1) {
+			if(i0!=i1 && (i2==end || list[i0].f<list[i2].f)) {  a=list[i0++];  }  else {  a=list[i2++];  }
+			if(i0!=i1 && (i2==end || list[i0].f<list[i2].f)) {  b=list[i0++];  }  else {  b=list[i2++];  }
+			list[i1++]={lit:-1,f:a.f+b.f, l:a,r:b};
+		}
+		var maxl = setDepth(list[i1-1], 0);
+		if(maxl>MAXL) {  restrictDepth(l2, MAXL, maxl);  maxl = MAXL;  }
+		for(i=0; i<end; i++) tree[(l2[i].lit<<1)+1]=l2[i].d;
+		return maxl;
+	}
+
+	function setDepth(t, d) {
+		if(t.lit!=-1) {  t.d=d;  return d;  }
+		return Math.max( setDepth(t.l, d+1),  setDepth(t.r, d+1) );
+	}
+
+	function restrictDepth(dps, MD, maxl) {
+		var i=0, bCost=1<<(maxl-MD), dbt=0;
+		dps.sort(function(a,b){return b.d==a.d ? a.f-b.f : b.d-a.d;});
+		
+		for(i=0; i<dps.length; i++) if(dps[i].d>MD) {  var od=dps[i].d;  dps[i].d=MD;  dbt+=bCost-(1<<(maxl-od));  }  else break;
+		dbt = dbt>>>(maxl-MD);
+		while(dbt>0) {  var od=dps[i].d;  if(od<MD) {  dps[i].d++;  dbt-=(1<<(MD-od-1));  }  else  i++;  }
+		for(; i>=0; i--) if(dps[i].d==MD && dbt<0) {  dps[i].d--;  dbt++;  }  if(dbt!=0) console.log("debt left");
+	}
+
+	function _goodIndex(v, arr) {
+		var i=0;  if(arr[i|16]<=v) i|=16;  if(arr[i|8]<=v) i|=8;  if(arr[i|4]<=v) i|=4;  if(arr[i|2]<=v) i|=2;  if(arr[i|1]<=v) i|=1;  return i;
+	}
+	function _writeLit(ch, ltree, out, pos) {
+		_putsF(out, pos, ltree[ch<<1]);
+		return pos+ltree[(ch<<1)+1];
+	}
+
+
+
+
+
+
+
+
+	function inflate(data, buf) {
+		var u8=Uint8Array;
+		if(data[0]==3 && data[1]==0) return (buf ? buf : new u8(0));
+		//var F=UZIP.F, bitsF = F._bitsF, bitsE = F._bitsE, decodeTiny = F._decodeTiny, makeCodes = F.makeCodes, codes2map=F.codes2map, get17 = F._get17;
+		
+		var noBuf = (buf==null);
+		if(noBuf) buf = new u8((data.length>>>2)<<3);
+		
+		var BFINAL=0, BTYPE=0, HLIT=0, HDIST=0, HCLEN=0, ML=0, MD=0; 	
+		var off = 0, pos = 0;
+		var lmap, dmap;
+		
+		while(BFINAL==0) {		
+			BFINAL = _bitsF(data, pos  , 1);
+			BTYPE  = _bitsF(data, pos+1, 2);  pos+=3;
+			//console.log(BFINAL, BTYPE);
+			
+			if(BTYPE==0) {
+				if((pos&7)!=0) pos+=8-(pos&7);
+				var p8 = (pos>>>3)+4, len = data[p8-4]|(data[p8-3]<<8);  //console.log(len);//bitsF(data, pos, 16), 
+				if(noBuf) buf=_check(buf, off+len);
+				buf.set(new u8(data.buffer, data.byteOffset+p8, len), off);
+				//for(var i=0; i<len; i++) buf[off+i] = data[p8+i];
+				//for(var i=0; i<len; i++) if(buf[off+i] != data[p8+i]) throw "e";
+				pos = ((p8+len)<<3);  off+=len;  continue;
+			}
+			if(noBuf) buf=_check(buf, off+(1<<17));  // really not enough in many cases (but PNG and ZIP provide buffer in advance)
+			if(BTYPE==1) {  lmap = U.flmap;  dmap = U.fdmap;  ML = (1<<9)-1;  MD = (1<<5)-1;   }
+			if(BTYPE==2) {
+				HLIT  = _bitsE(data, pos   , 5)+257;  
+				HDIST = _bitsE(data, pos+ 5, 5)+  1;  
+				HCLEN = _bitsE(data, pos+10, 4)+  4;  pos+=14;
+				
+				var ppos = pos;
+				for(var i=0; i<38; i+=2) {  U.itree[i]=0;  U.itree[i+1]=0;  }
+				var tl = 1;
+				for(var i=0; i<HCLEN; i++) {  var l=_bitsE(data, pos+i*3, 3);  U.itree[(U.ordr[i]<<1)+1] = l;  if(l>tl)tl=l;  }     pos+=3*HCLEN;  //console.log(itree);
+				makeCodes(U.itree, tl);
+				codes2map(U.itree, tl, U.imap);
+				
+				lmap = U.lmap;  dmap = U.dmap;
+				
+				pos = _decodeTiny(U.imap, (1<<tl)-1, HLIT+HDIST, data, pos, U.ttree);
+				var mx0 = _copyOut(U.ttree,    0, HLIT , U.ltree);  ML = (1<<mx0)-1;
+				var mx1 = _copyOut(U.ttree, HLIT, HDIST, U.dtree);  MD = (1<<mx1)-1;
+				
+				//var ml = _decodeTiny(U.imap, (1<<tl)-1, HLIT , data, pos, U.ltree); ML = (1<<(ml>>>24))-1;  pos+=(ml&0xffffff);
+				makeCodes(U.ltree, mx0);
+				codes2map(U.ltree, mx0, lmap);
+				
+				//var md = _decodeTiny(U.imap, (1<<tl)-1, HDIST, data, pos, U.dtree); MD = (1<<(md>>>24))-1;  pos+=(md&0xffffff);
+				makeCodes(U.dtree, mx1);
+				codes2map(U.dtree, mx1, dmap);
+			}
+			//var ooff=off, opos=pos;
+			while(true) {
+				var code = lmap[_get17(data, pos) & ML];  pos += code&15;
+				var lit = code>>>4;  //U.lhst[lit]++;  
+				if((lit>>>8)==0) {  buf[off++] = lit;  }
+				else if(lit==256) {  break;  }
+				else {
+					var end = off+lit-254;
+					if(lit>264) { var ebs = U.ldef[lit-257];  end = off + (ebs>>>3) + _bitsE(data, pos, ebs&7);  pos += ebs&7;  }
+					//UZIP.F.dst[end-off]++;
+					
+					var dcode = dmap[_get17(data, pos) & MD];  pos += dcode&15;
+					var dlit = dcode>>>4;
+					var dbs = U.ddef[dlit], dst = (dbs>>>4) + _bitsF(data, pos, dbs&15);  pos += dbs&15;
+					
+					//var o0 = off-dst, stp = Math.min(end-off, dst);
+					//if(stp>20) while(off<end) {  buf.copyWithin(off, o0, o0+stp);  off+=stp;  }  else
+					//if(end-dst<=off) buf.copyWithin(off, off-dst, end-dst);  else
+					//if(dst==1) buf.fill(buf[off-1], off, end);  else
+					if(noBuf) buf=_check(buf, off+(1<<17));
+					while(off<end) {  buf[off]=buf[off++-dst];    buf[off]=buf[off++-dst];  buf[off]=buf[off++-dst];  buf[off]=buf[off++-dst];  }   
+					off=end;
+					//while(off!=end) {  buf[off]=buf[off++-dst];  }
+				}
+			}
+			//console.log(off-ooff, (pos-opos)>>>3);
+		}
+		//console.log(UZIP.F.dst);
+		//console.log(tlen, dlen, off-tlen+tcnt);
+		return buf.length==off ? buf : buf.slice(0,off);
+	}
+	function _check(buf, len) {
+		var bl=buf.length;  if(len<=bl) return buf;
+		var nbuf = new Uint8Array(Math.max(bl<<1,len));  nbuf.set(buf,0);
+		//for(var i=0; i<bl; i+=4) {  nbuf[i]=buf[i];  nbuf[i+1]=buf[i+1];  nbuf[i+2]=buf[i+2];  nbuf[i+3]=buf[i+3];  }
+		return nbuf;
+	}
+
+	function _decodeTiny(lmap, LL, len, data, pos, tree) {
+		//var bitsE = UZIP.F._bitsE, get17 = UZIP.F._get17;
+		var i = 0;
+		while(i<len) {
+			var code = lmap[_get17(data, pos)&LL];  pos+=code&15;
+			var lit = code>>>4; 
+			if(lit<=15) {  tree[i]=lit;  i++;  }
+			else {
+				var ll = 0, n = 0;
+				if(lit==16) {
+					n = (3  + _bitsE(data, pos, 2));  pos += 2;  ll = tree[i-1];
+				}
+				else if(lit==17) {
+					n = (3  + _bitsE(data, pos, 3));  pos += 3;
+				}
+				else if(lit==18) {
+					n = (11 + _bitsE(data, pos, 7));  pos += 7;
+				}
+				var ni = i+n;
+				while(i<ni) {  tree[i]=ll;  i++; }
+			}
+		}
+		return pos;
+	}
+	function _copyOut(src, off, len, tree) {
+		var mx=0, i=0, tl=tree.length>>>1;
+		while(i<len) {  var v=src[i+off];  tree[(i<<1)]=0;  tree[(i<<1)+1]=v;  if(v>mx)mx=v;  i++;  }
+		while(i<tl ) {  tree[(i<<1)]=0;  tree[(i<<1)+1]=0;  i++;  }
+		return mx;
+	}
+
+	UZIP["F"]={"inflate":inflate, "deflateRaw":deflateRaw};
+	
+})();
+</script>
+
+<script>
+const $=id=>document.getElementById(id);
+// ── Three setup ──────────────────────────────────────────────────────────────
+const canvas=$('cv');
+const R=new THREE.WebGLRenderer({canvas,antialias:true});
+R.setPixelRatio(devicePixelRatio);
+R.setClearColor(0x0f0f10,1);
+const scene=new THREE.Scene();
+const cam=new THREE.PerspectiveCamera(45,1,.0001,100000);
+cam.position.set(2,1.5,3);
+
+scene.add(new THREE.AmbientLight(0xffffff,.6));
+const dl=new THREE.DirectionalLight(0xffffff,.8);dl.position.set(5,10,5);scene.add(dl);
+const bl2=new THREE.DirectionalLight(0x4f8ef7,.2);bl2.position.set(-5,-5,-5);scene.add(bl2);
+
+const grid=new THREE.GridHelper(10,20,0x2a2a35,0x1e1e28);scene.add(grid);
+const axes=new THREE.AxesHelper(1);scene.add(axes);
+
+const omk=new THREE.Mesh(new THREE.SphereGeometry(1,12,12),new THREE.MeshBasicMaterial({color:0xf07070}));
+omk.visible=false;scene.add(omk);
+
+// ── Orbit ────────────────────────────────────────────────────────────────────
+const C={down:false,rclick:false,sx:0,sy:0,theta:.8,phi:.6,radius:5,target:new THREE.Vector3()};
+canvas.addEventListener('mousedown',e=>{
+  if(e.shiftKey){shiftPick(e);return;}
+  C.down=true;C.rclick=e.button===2;C.sx=e.clientX;C.sy=e.clientY;
+  e.preventDefault();
+});
+canvas.addEventListener('contextmenu',e=>e.preventDefault());
+canvas.addEventListener('mousemove',e=>{
+  if(!C.down)return;
+  const dx=e.clientX-C.sx,dy=e.clientY-C.sy;
+  C.sx=e.clientX;C.sy=e.clientY;
+  if(C.rclick){
+    const s=C.radius*.001;
+    const r=new THREE.Vector3().crossVectors(new THREE.Vector3().subVectors(cam.position,C.target).normalize(),new THREE.Vector3(0,1,0)).normalize().multiplyScalar(-dx*s);
+    const u=new THREE.Vector3(0,1,0).multiplyScalar(dy*s);
+    C.target.add(r).add(u);
+  } else {
+    C.theta-=dx*.005;
+    C.phi=Math.max(.02,Math.min(Math.PI-.02,C.phi-dy*.005));
+  }
+  uc();
+});
+canvas.addEventListener('mouseup',()=>C.down=false);
+canvas.addEventListener('wheel',e=>{C.radius=Math.max(.01,C.radius*(1+e.deltaY*.001));uc();},{passive:true});
+function uc(){cam.position.set(C.target.x+C.radius*Math.sin(C.phi)*Math.sin(C.theta),C.target.y+C.radius*Math.cos(C.phi),C.target.z+C.radius*Math.sin(C.phi)*Math.cos(C.theta));cam.lookAt(C.target);}
+function sv2(v){const r=C.radius;C.target.set(0,0,0);if(v==='front'){C.theta=0;C.phi=Math.PI/2;}else if(v==='top'){C.theta=0;C.phi=.02;}else if(v==='right'){C.theta=Math.PI/2;C.phi=Math.PI/2;}else{C.theta=.8;C.phi=.6;}uc();}
+
+// ── Resize ───────────────────────────────────────────────────────────────────
+new ResizeObserver(()=>{const w=canvas.clientWidth,h=canvas.clientHeight;R.setSize(w,h,false);cam.aspect=w/h;cam.updateProjectionMatrix();}).observe(canvas);
+
+// ── Animate ──────────────────────────────────────────────────────────────────
+(function loop(){requestAnimationFrame(loop);R.render(scene,cam);})();
+
+// ── State ────────────────────────────────────────────────────────────────────
+let meshObj=null,meshFaces=null,sogData=null,objData=null,plyData=null,fmt='',isMeshMode=false,exportFmt='';
+let origPos=null; // Float32Array copy of original positions
+
+// ── File drop ────────────────────────────────────────────────────────────────
+const dz=$('dz');
+dz.addEventListener('dragover',e=>{e.preventDefault();dz.classList.add('on');});
+dz.addEventListener('dragleave',()=>dz.classList.remove('on'));
+dz.addEventListener('drop',e=>{e.preventDefault();dz.classList.remove('on');handleFiles([...e.dataTransfer.files]);});
+$('fi').addEventListener('change',e=>handleFiles([...e.target.files]));
+
+function handleFiles(files){
+  if(!files.length)return;
+  meshFaces=null; // 포맷 전환 시 이전 face 데이터 초기화
+  const sog=files.find(f=>f.name.endsWith('.sog'));
+  const obj=files.find(f=>f.name.endsWith('.obj'));
+  const ply=files.find(f=>f.name.endsWith('.ply'));
+  updateFL(files);
+  const glb=files.find(f=>f.name.endsWith('.glb'));
+  if(sog) loadSOG(sog);
+  else if(glb) loadGLB(glb);
+  else if(ply){
+    Promise.all([readText(ply), readAB(ply)]).then(([t,ab])=>loadPLY(t,ply.name,ab));
+  }
+  else if(obj){
+    const mtl=files.find(f=>f.name.endsWith('.mtl'));
+    readText(obj).then(t=>loadOBJ(t,obj.name));
+  }
+}
+
+function updateFL(files){
+  $('fl').innerHTML='';
+  files.forEach(f=>{
+    const ext=f.name.split('.').pop().toLowerCase();
+    const cls={ply:'ep',obj:'eo',mtl:'em',sog:'es'}[ext]||'ep';
+    const d=document.createElement('div');d.className='fitem';
+    d.innerHTML=`<span class="ext ${cls}">${ext.toUpperCase()}</span><span class="fname">${f.name}</span>`;
+    $('fl').appendChild(d);
+  });
+}
+
+function readText(f){return new Promise(r=>{const rd=new FileReader();rd.onload=e=>r(e.target.result);rd.readAsText(f);});}
+function readAB(f){return new Promise(r=>{const rd=new FileReader();rd.onload=e=>r(e.target.result);rd.readAsArrayBuffer(f);});}
+
+function setProgress(v){$('pb').style.width=v+'%';}
+
+// ── SOG loader ───────────────────────────────────────────────────────────────
+// ── GLB loader ───────────────────────────────────────────────────────────────
+function loadGLB(file){
+  setProgress(10); toast('GLB 로딩 중...');
+  const url = URL.createObjectURL(file);
+  const loader = new THREE.GLTFLoader();
+  loader.load(url, (gltf) => {
+    URL.revokeObjectURL(url);
+    setProgress(60);
+    // 모든 mesh에서 vertex + face 추출
+    const verts = [], faces = [];
+    let vOffset = 0;
+    gltf.scene.traverse(child => {
+      if(child.isMesh){
+        child.updateWorldMatrix(true, false);
+        const pos = child.geometry.attributes.position;
+        for(let i=0;i<pos.count;i++){
+          const v = new THREE.Vector3(pos.getX(i),pos.getY(i),pos.getZ(i));
+          v.applyMatrix4(child.matrixWorld);
+          verts.push(v.x,v.y,v.z);
+        }
+        const idx = child.geometry.index;
+        if(idx){
+          for(let i=0;i<idx.count;i++) faces.push(idx.getX(i)+vOffset);
+        } else {
+          for(let i=0;i<pos.count;i++) faces.push(i+vOffset);
+        }
+        vOffset += pos.count;
+      }
+    });
+    if(!verts.length){ toast('GLB: mesh 없음'); setProgress(0); return; }
+    const pts = new Float32Array(verts);
+    meshFaces = faces.length ? new Uint32Array(faces) : null;
+    fmt = 'GLB';
+    objData = {text: null, name: file.name};
+    buildPointCloud(pts, verts.length/3);
+    setProgress(100);
+    setTimeout(()=>setProgress(0), 600);
+    toast(`GLB 로드 완료 · ${(verts.length/3).toLocaleString()} vertices`);
+  }, xhr => {
+    setProgress(10 + xhr.loaded/xhr.total*50);
+  }, err => {
+    URL.revokeObjectURL(url);
+    toast('GLB 로드 실패: ' + err.message);
+    setProgress(0);
+  });
+}
+
+async function loadSOG(file){
+  setProgress(5); toast('SOG 로딩 중...');
+
+  // UZIP.parse — 순수 JS ZIP+deflate, DecompressionStream/fetch/Response 불필요
+  const ab  = await readAB(file);
+  let files;
+  try {
+    files = UZIP.parse(ab);
+  } catch(e) {
+    toast('ZIP 파싱 실패: ' + e.message); setProgress(0); return;
+  }
+  if(!files['meta.json']){ toast('meta.json 없음'); setProgress(0); return; }
+  setProgress(40);
+
+  const meta  = JSON.parse(new TextDecoder().decode(files['meta.json']));
+  const count = meta.count;
+  const mins  = meta.means.mins;
+  const maxs  = meta.means.maxs;
+
+  // WebP 디코딩 — createImageBitmap(Blob) : fetch/URL 없이 브라우저 네이티브 디코더
+  async function decodeWebP(bytes){
+    const bitmap = await createImageBitmap(new Blob([bytes], {type:'image/webp'}));
+    const c = document.createElement('canvas');
+    c.width = bitmap.width; c.height = bitmap.height;
+    c.getContext('2d').drawImage(bitmap, 0, 0);
+    return c.getContext('2d').getImageData(0, 0, bitmap.width, bitmap.height).data;
+  }
+
+  setProgress(55);
+  const [pxL, pxU] = await Promise.all([
+    decodeWebP(files['means_l.webp']),
+    decodeWebP(files['means_u.webp']),
+  ]);
+  setProgress(85);
+
+  const pts = new Float32Array(count * 3);
+  for(let i = 0; i < count; i++){
+    const pi = i * 4;
+    for(let ch = 0; ch < 3; ch++){
+      const v16 = (pxU[pi+ch] << 8) | pxL[pi+ch];
+      pts[i*3+ch] = v16 / 65535 * (maxs[ch] - mins[ch]) + mins[ch];
+    }
+  }
+  setProgress(95);
+
+  fmt     = 'SOG';
+  sogData = {meta, files, rawAb: ab, fname: file.name};
+  buildPointCloud(pts, count);
+  setProgress(100);
+  setTimeout(() => setProgress(0), 600);
+  toast(`SOG 로드 완료 · ${count.toLocaleString()} Gaussians`);
+}
+// ── PLY loader ────────────────────────────────────────────────────────────────
+function loadPLY(text, name, ab){
+  // 헤더 파싱 (항상 ASCII)
+  const lines = text.split('\n');
+  let hEnd=0, nv=0, nf=0, props=[], propTypes=[], inV=false, fmt_ply='ascii', littleEndian=true;
+  for(let i=0;i<lines.length;i++){
+    const l=lines[i].trim();
+    if(l.startsWith('format')){
+      if(l.includes('binary_little_endian')){fmt_ply='binary_le';littleEndian=true;}
+      else if(l.includes('binary_big_endian')){fmt_ply='binary_be';littleEndian=false;}
+    }
+    if(l.startsWith('element vertex')){nv=parseInt(l.split(' ')[2]);inV=true;}
+    if(l.startsWith('element face')){nv=nv;inV=false;}
+    if(l.startsWith('property')&&inV){
+      const parts=l.split(' ');
+      propTypes.push(parts[1]); // float, double, int, uchar ...
+      props.push(parts[2]);
+    }
+    if(l==='end_header'){hEnd=i+1;break;}
+  }
+  const xi=props.indexOf('x'),yi=props.indexOf('y'),zi=props.indexOf('z');
+  if(xi<0){toast('PLY: x/y/z 속성 없음');return;}
+
+  const pts=new Float32Array(nv*3);
+
+  if(fmt_ply==='ascii'){
+    for(let i=0;i<nv;i++){
+      const p=lines[hEnd+i].trim().split(/\s+/);
+      pts[i*3]=parseFloat(p[xi]);
+      pts[i*3+1]=parseFloat(p[yi]);
+      pts[i*3+2]=parseFloat(p[zi]);
+    }
+  } else {
+    // binary: 헤더 끝 바이트 오프셋 계산
+    const u8=new Uint8Array(ab);
+    const marker=new TextEncoder().encode('end_header\n');
+    let dataOffset=0;
+    for(let i=0;i<u8.length-marker.length;i++){
+      let match=true;
+      for(let j=0;j<marker.length;j++){if(u8[i+j]!==marker[j]){match=false;break;}}
+      if(match){dataOffset=i+marker.length;break;}
+    }
+    // 각 property의 바이트 크기
+    const sizes={char:1,uchar:1,short:2,ushort:2,int:4,uint:4,float:4,double:8,int8:1,uint8:1,int16:2,uint16:2,int32:4,uint32:4,float32:4,float64:8};
+    const stride=propTypes.reduce((s,t)=>s+(sizes[t]||4),0);
+    const dv=new DataView(ab);
+    for(let i=0;i<nv;i++){
+      let off=dataOffset+i*stride;
+      // accumulate offset to xi, yi, zi
+      let cur=0;
+      const vals=[];
+      for(let j=0;j<props.length;j++){
+        const sz=sizes[propTypes[j]]||4;
+        if(j===xi||j===yi||j===zi){
+          if(sz===4) vals[j]=dv.getFloat32(off+cur,littleEndian);
+          else if(sz===8) vals[j]=dv.getFloat64(off+cur,littleEndian);
+          else vals[j]=0;
+        }
+        cur+=sz;
+      }
+      pts[i*3]=vals[xi]; pts[i*3+1]=vals[yi]; pts[i*3+2]=vals[zi];
+    }
+  }
+
+  // Face 파싱 (ascii only for now)
+  const plyFaces=[];
+  if(fmt_ply==='ascii'){
+    for(let i=hEnd+nv;i<lines.length;i++){
+      const p=lines[i].trim().split(/\s+/);
+      if(!p[0])continue;
+      const n2=parseInt(p[0]);
+      if(n2===3) plyFaces.push(parseInt(p[1]),parseInt(p[2]),parseInt(p[3]));
+      else if(n2===4){ plyFaces.push(parseInt(p[1]),parseInt(p[2]),parseInt(p[3])); plyFaces.push(parseInt(p[1]),parseInt(p[3]),parseInt(p[4])); }
+    }
+  }
+  meshFaces=plyFaces.length?new Uint32Array(plyFaces):null;
+  plyData={text,name,props,propTypes,hEnd,nv,fmt_ply,littleEndian,ab};
+  fmt='PLY';
+  buildPointCloud(pts,nv);
+  toast(`PLY 로드 완료 · ${nv.toLocaleString()} vertices (${fmt_ply})`);
+}
+
+// ── OBJ loader ────────────────────────────────────────────────────────────────
+function loadOBJ(text,name){
+  const verts=[],faces=[];
+  for(const l of text.split('\n')){
+    const p=l.trim().split(/\s+/);
+    if(p[0]==='v') verts.push(parseFloat(p[1]),parseFloat(p[2]),parseFloat(p[3]));
+    else if(p[0]==='f'){
+      const idx=p.slice(1).map(s=>parseInt(s.split('/')[0])-1);
+      if(idx.length===3) faces.push(idx[0],idx[1],idx[2]);
+      else if(idx.length===4){ faces.push(idx[0],idx[1],idx[2]); faces.push(idx[0],idx[2],idx[3]); }
+    }
+  }
+  if(!verts.length){toast('OBJ: vertex 없음');return;}
+  const pts=new Float32Array(verts);
+  meshFaces=faces.length?new Uint32Array(faces):null;
+  objData={text,name};
+  fmt='OBJ';
+  buildPointCloud(pts,verts.length/3);
+  toast(`OBJ 로드 완료 · ${(verts.length/3).toLocaleString()} vertices`);
+}
+
+// ── Build mesh / point cloud ──────────────────────────────────────────────────
+function buildPointCloud(pts, count){
+  if(meshObj){ scene.remove(meshObj); meshObj.geometry.dispose(); meshObj=null; }
+  wireOn=false; $('wb').classList.remove('on'); // 포맷 전환 시 wireframe 상태 초기화
+  origPos = pts.slice();
+
+  const geo = new THREE.BufferGeometry();
+  geo.setAttribute('position', new THREE.Float32BufferAttribute(pts, 3));
+
+  // face 있으면 mesh 모드로 기본 시작
+  isMeshMode = !!(meshFaces && meshFaces.length);
+  if(isMeshMode){
+    geo.setIndex(new THREE.BufferAttribute(meshFaces, 1));
+    geo.computeVertexNormals();
+    const mat = new THREE.MeshPhongMaterial({
+      color:0x7ab8f5, shininess:40, side:THREE.DoubleSide,
+      transparent:true, opacity:0.92
+    });
+    meshObj = new THREE.Mesh(geo, mat);
+    $('mb').classList.add('on');
+    $('mb').style.opacity='1';$('mb').style.pointerEvents='';
+    $('wb').style.display='';
+  } else {
+    // 포인트 클라우드 (SOG/포인트만 있는 PLY 등)
+    let minZ=Infinity, maxZ=-Infinity;
+    for(let i=0;i<count;i++){ minZ=Math.min(minZ,pts[i*3+2]); maxZ=Math.max(maxZ,pts[i*3+2]); }
+    const colors=new Float32Array(count*3);
+    for(let i=0;i<count;i++){
+      const t=(pts[i*3+2]-minZ)/(maxZ-minZ||1);
+      colors[i*3]=.3+t*.4; colors[i*3+1]=.5+t*.3; colors[i*3+2]=.8+t*.2;
+    }
+    geo.setAttribute('color', new THREE.Float32BufferAttribute(colors,3));
+    const mat = new THREE.PointsMaterial({size:.003, vertexColors:true, sizeAttenuation:true});
+    meshObj = new THREE.Points(geo, mat);
+    $('mb').classList.remove('on');
+    $('mb').style.opacity='0.3';$('mb').style.pointerEvents='none';
+    $('wb').style.display='none';
+  }
+  scene.add(meshObj);
+
+  // Fit camera
+  const box = new THREE.Box3().setFromObject(meshObj);
+  const sz  = new THREE.Vector3(); box.getSize(sz);
+  const ctr = new THREE.Vector3(); box.getCenter(ctr);
+  const md  = Math.max(sz.x, sz.y, sz.z) || 1;
+  C.radius=md*2.5; C.target.copy(ctr); C.theta=.8; C.phi=.6; uc();
+  grid.scale.set(md/5,1,md/5);
+  axes.scale.set(md*.25,md*.25,md*.25);
+  if(!isMeshMode) meshObj.material.size = md*.003;
+
+  $('sv').textContent=count.toLocaleString();
+  $('sf').textContent=fmt;
+  $('ssx').textContent=sz.x.toFixed(3);
+  $('ssy').textContent=sz.y.toFixed(3)+'·'+sz.z.toFixed(3);
+  ['ip','op','pp','mp','ep2'].forEach(id=>$(id).style.display='block');
+  initExportPanel();
+  $('hm').style.display='none'; $('vb').style.display='flex'; $('oi').style.display='block';
+  omk.visible=true; omk.position.set(0,0,0);
+  const mkSz=md*0.012; omk.scale.set(mkSz,mkSz,mkSz);
+  $('hst').textContent=`${fmt} · ${count.toLocaleString()} pts`;
+  updateOriginDisplay(0,0,0);
+}
+
+function toggleMeshMode(){
+  if(!meshObj||!meshFaces) return;
+  isMeshMode=!isMeshMode;
+  // 현재 이동된 좌표 유지하며 모드 전환
+  // origPos에서 현재 origin offset 계산
+  const pos=meshObj.geometry.attributes.position;
+  const pts=new Float32Array(pos.count*3);
+  for(let i=0;i<pos.count;i++){
+    pts[i*3]=pos.getX(i);pts[i*3+1]=pos.getY(i);pts[i*3+2]=pos.getZ(i);
+  }
+  const savedOrig=origPos.slice();
+  const savedFaces=meshFaces; // buildPointCloud 내부에서 초기화되지 않도록 보존
+  buildPointCloud(pts, pos.count);
+  origPos=savedOrig;
+  meshFaces=savedFaces;
+}
+
+// ── Shift-click → 즉시 원점 이동 ────────────────────────────────────────────
+function shiftPick(e){
+  if(!meshObj||!origPos)return;
+  const rect=canvas.getBoundingClientRect();
+  const mx=((e.clientX-rect.left)/rect.width)*2-1;
+  const my=-((e.clientY-rect.top)/rect.height)*2+1;
+  const ray=new THREE.Raycaster();
+  ray.params.Points={threshold: C.radius*0.012};
+  ray.setFromCamera(new THREE.Vector2(mx,my),cam);
+  const hits=ray.intersectObject(meshObj);
+  if(!hits.length) return;
+
+  let ox,oy,oz;
+  if(isMeshMode){
+    // Mesh: hit point 좌표를 origPos 공간으로 역산
+    const p=hits[0].point;
+    // 현재 버퍼는 origPos - prevOrigin 이므로 역산
+    const pos=meshObj.geometry.attributes.position;
+    // 가장 가까운 vertex 찾기
+    let minD=Infinity, bestI=0;
+    for(let i=0;i<pos.count;i++){
+      const dx=pos.getX(i)-p.x, dy=pos.getY(i)-p.y, dz=pos.getZ(i)-p.z;
+      const d=dx*dx+dy*dy+dz*dz;
+      if(d<minD){minD=d;bestI=i;}
+    }
+    ox=origPos[bestI*3]; oy=origPos[bestI*3+1]; oz=origPos[bestI*3+2];
+  } else {
+    const idx=hits[0].index;
+    ox=origPos[idx*3]; oy=origPos[idx*3+1]; oz=origPos[idx*3+2];
+  }
+
+  setOrigin(ox,oy,oz);
+  $('ob').innerHTML=`<span class="badge">● Shift클릭</span>`;
+  toast(`원점 → (${ox.toFixed(4)}, ${oy.toFixed(4)}, ${oz.toFixed(4)})`);
+}
+
+// ── Presets ───────────────────────────────────────────────────────────────────
+// 항상 origPos(원본)에서 새 원점을 계산해 setOrigin()으로 덮어씀
+function preset(type){
+  if(!meshObj||!origPos)return;
+  const n=origPos.length/3;
+  let ox=0,oy=0,oz=0;
+  if(type==='bbox'||type==='floor'){
+    let mnx=Infinity,mny=Infinity,mnz=Infinity,mxx=-Infinity,mxy=-Infinity,mxz=-Infinity;
+    for(let i=0;i<n;i++){
+      const x=origPos[i*3],y=origPos[i*3+1],z=origPos[i*3+2];
+      mnx=Math.min(mnx,x);mny=Math.min(mny,y);mnz=Math.min(mnz,z);
+      mxx=Math.max(mxx,x);mxy=Math.max(mxy,y);mxz=Math.max(mxz,z);
+    }
+    ox=(mnx+mxx)/2;oz=(mnz+mxz)/2;
+    oy=type==='floor'?mny:(mny+mxy)/2;
+  } else if(type==='centroid'){
+    for(let i=0;i<n;i++){ox+=origPos[i*3];oy+=origPos[i*3+1];oz+=origPos[i*3+2];}
+    ox/=n;oy/=n;oz/=n;
+  } else if(type==='world'){ox=0;oy=0;oz=0;}
+  setOrigin(ox,oy,oz);
+  const labels={bbox:'바운딩박스',floor:'바닥면',centroid:'무게중심',world:'월드(0,0,0)'};
+  $('ob').innerHTML=`<span class="badge">● ${labels[type]}</span>`;
+  toast(`원점 → ${labels[type]}`);
+}
+
+function applyManual(){
+  if(!meshObj)return;
+  const ox=parseFloat($('nx').value)||0,oy=parseFloat($('ny').value)||0,oz=parseFloat($('nz').value)||0;
+  setOrigin(ox,oy,oz);
+  $('ob').innerHTML=`<span class="badge">● 수동 입력</span>`;
+  toast(`원점 → (${ox.toFixed(4)}, ${oy.toFixed(4)}, ${oz.toFixed(4)})`);
+}
+
+// origPos 기준으로 (ox,oy,oz)를 새 원점으로 설정 — 항상 덮어쓰기, 누적 없음
+function setOrigin(ox,oy,oz){
+  const pos=meshObj.geometry.attributes.position;
+  const n=origPos.length/3;
+  for(let i=0;i<n;i++){
+    pos.setXYZ(i, origPos[i*3]-ox, origPos[i*3+1]-oy, origPos[i*3+2]-oz);
+  }
+  pos.needsUpdate=true;
+  if(sogData){sogData.translation=[ox,oy,oz];}
+  omk.position.set(0,0,0);C.target.set(0,0,0);uc();
+  updateOriginDisplay(ox,oy,oz);
+}
+
+function updateOriginDisplay(x,y,z){
+  const f=v=>v.toFixed(5);
+  $('dx').textContent=f(x);$('dy').textContent=f(y);$('dz2').textContent=f(z);
+  $('nx').value=f(x);$('ny').value=f(y);$('nz').value=f(z);
+  $('ix').textContent='0.0000';$('iy').textContent='0.0000';$('iz').textContent='0.0000';
+}
+
+function resetAll(){
+  if(!meshObj||!origPos)return;
+  setOrigin(0,0,0);
+  $('ob').innerHTML='';
+  toast('원점 초기화됨');
+}
+
+// ── Export ────────────────────────────────────────────────────────────────────
+function initExportPanel(){
+  // 포맷별 버튼 표시/숨김
+  // SOG → SOG/PLY/OBJ 가능
+  // PLY → PLY/OBJ 가능
+  // OBJ → OBJ/PLY 가능
+  // GLB → PLY/OBJ 가능
+  const hasFaces = !!(meshFaces && meshFaces.length);
+  $('ef-ply').style.display = '';
+  $('ef-obj').style.display = hasFaces ? '' : 'none';
+  $('ef-sog').style.display = (fmt==='SOG') ? '' : 'none';
+  $('ef-glb').style.display = 'none'; // GLB export 미지원
+
+  // 기본 포맷: 원본 포맷 우선
+  const preferred = (fmt==='GLB') ? 'PLY' : fmt;
+  setExportFmt(preferred);
+
+  // 파일명 기본값: 원본 파일명 기반
+  const baseName = (
+    fmt==='SOG' ? sogData?.fname :
+    fmt==='PLY' ? plyData?.name :
+    fmt==='OBJ'||fmt==='GLB' ? objData?.name : 'output'
+  ) || 'output';
+  $('expFilename').value = baseName.replace(/\.[^.]+$/, '');
+}
+
+function setExportFmt(f){
+  exportFmt = f;
+  ['ef-ply','ef-obj','ef-sog','ef-glb'].forEach(id=>{
+    const el=$(id);
+    if(!el) return;
+    el.classList.toggle('ba', el.id==='ef-'+f.toLowerCase());
+    el.style.borderColor = el.id==='ef-'+f.toLowerCase() ? '' : '';
+  });
+  $('expBtn').textContent = `${f} 다운로드`;
+}
+
+async function exportFile(){
+  if(!meshObj) return;
+  const fname = ($('expFilename').value.trim() || 'output');
+  if(exportFmt==='SOG') await exportSOG(fname);
+  else if(exportFmt==='PLY') exportPLY(fname);
+  else if(exportFmt==='OBJ') exportOBJ(fname);
+}
+
+async function exportSOG(fname){
+  toast('SOG 재생성 중...');setProgress(10);
+  const {meta,files,rawAb}=sogData;
+  fname = fname || sogData.fname.replace(/\.[^.]+$/,'');
+  const pos=meshObj.geometry.attributes.position;
+  const count=meta.count;
+  // Compute new bounds
+  let mnx=Infinity,mny=Infinity,mnz=Infinity,mxx=-Infinity,mxy=-Infinity,mxz=-Infinity;
+  for(let i=0;i<count;i++){
+    const x=pos.getX(i),y=pos.getY(i),z=pos.getZ(i);
+    mnx=Math.min(mnx,x);mny=Math.min(mny,y);mnz=Math.min(mnz,z);
+    mxx=Math.max(mxx,x);mxy=Math.max(mxy,y);mxz=Math.max(mxz,z);
+  }
+  // Update meta
+  const newMeta=JSON.parse(JSON.stringify(meta));
+  newMeta.means.mins=[mnx,mny,mnz];
+  newMeta.means.maxs=[mxx,mxy,mxz];
+  setProgress(30);
+  // Encode means to webp (as PNG fallback - browsers can't encode webp directly)
+  // We'll use PNG instead and rename means files inside zip
+  const w=548,h=Math.ceil(count/548);
+  const lData=new Uint8ClampedArray(w*h*4);
+  const uData=new Uint8ClampedArray(w*h*4);
+  for(let i=0;i<count;i++){
+    const x=pos.getX(i),y=pos.getY(i),z=pos.getZ(i);
+    const nx2=Math.round((x-mnx)/(mxx-mnx||1)*65535);
+    const ny2=Math.round((y-mny)/(mxy-mny||1)*65535);
+    const nz2=Math.round((z-mnz)/(mxz-mnz||1)*65535);
+    const pi=i*4;
+    lData[pi]=nx2&0xff;lData[pi+1]=ny2&0xff;lData[pi+2]=nz2&0xff;lData[pi+3]=255;
+    uData[pi]=(nx2>>8)&0xff;uData[pi+1]=(ny2>>8)&0xff;uData[pi+2]=(nz2>>8)&0xff;uData[pi+3]=255;
+  }
+  setProgress(60);
+  const [lPng,uPng]=await Promise.all([encodeCanvasPng(lData,w,h),encodeCanvasPng(uData,w,h)]);
+  setProgress(80);
+  // Rebuild ZIP — 원본 files에서 meta/means만 교체
+  const newFiles={};
+  for(const [k,v] of Object.entries(files)) newFiles[k]=v;
+  newFiles['meta.json']=new TextEncoder().encode(JSON.stringify(newMeta,null,2));
+  newFiles['means_l.webp']=new Uint8Array(lPng);
+  newFiles['means_u.webp']=new Uint8Array(uPng);
+  const zipAB=buildZip(newFiles);
+  download(zipAB,'application/octet-stream',fname+'.sog');
+  setProgress(100);setTimeout(()=>setProgress(0),600);
+  toast('SOG 다운로드 완료 (PNG 인코딩)');
+}
+
+function encodeCanvasPng(data,w,h){
+  return new Promise(res=>{
+    const c=document.createElement('canvas');c.width=w;c.height=h;
+    const ctx=c.getContext('2d');
+    const id=new ImageData(data,w,h);
+    ctx.putImageData(id,0,0);
+    c.toBlob(b=>b.arrayBuffer().then(res),'image/png');
+  });
+}
+
+function buildZip(files){
+  const enc=new TextEncoder();
+  const entries=[];
+  let offset=0;
+  const locals=[];
+  for(const [name,data] of Object.entries(files)){
+    const fnBytes=enc.encode(name);
+    const lh=new Uint8Array(30+fnBytes.length+data.length);
+    const lv=new DataView(lh.buffer);
+    lv.setUint32(0,0x04034b50,true);
+    lv.setUint16(4,20,true);lv.setUint16(6,0,true);lv.setUint16(8,0,true);
+    lv.setUint32(14,0,true);lv.setUint32(18,data.length,true);lv.setUint32(22,data.length,true);
+    lv.setUint16(26,fnBytes.length,true);lv.setUint16(28,0,true);
+    lh.set(fnBytes,30);lh.set(data,30+fnBytes.length);
+    locals.push(lh);
+    entries.push({name:fnBytes,size:data.length,offset});
+    offset+=lh.length;
+  }
+  const cdEntries=[];
+  for(const e of entries){
+    const fn=e.name;
+    const cd=new Uint8Array(46+fn.length);
+    const cdv=new DataView(cd.buffer);
+    cdv.setUint32(0,0x02014b50,true);cdv.setUint16(4,20,true);cdv.setUint16(6,20,true);
+    cdv.setUint16(8,0,true);cdv.setUint16(10,0,true);cdv.setUint32(12,0,true);
+    cdv.setUint32(16,0,true);cdv.setUint32(20,e.size,true);cdv.setUint32(24,e.size,true);
+    cdv.setUint16(28,fn.length,true);cdv.setUint16(30,0,true);cdv.setUint16(32,0,true);
+    cdv.setUint16(34,0,true);cdv.setUint16(36,0,true);cdv.setUint32(38,0,true);
+    cdv.setUint32(42,e.offset,true);
+    cd.set(fn,46);
+    cdEntries.push(cd);
+  }
+  const cdSize=cdEntries.reduce((a,b)=>a+b.length,0);
+  const eocd=new Uint8Array(22);const ev=new DataView(eocd.buffer);
+  ev.setUint32(0,0x06054b50,true);ev.setUint16(4,0,true);ev.setUint16(6,0,true);
+  ev.setUint16(8,entries.length,true);ev.setUint16(10,entries.length,true);
+  ev.setUint32(12,cdSize,true);ev.setUint32(16,offset,true);ev.setUint16(20,0,true);
+  const total=locals.reduce((a,b)=>a+b.length,0)+cdSize+22;
+  const out=new Uint8Array(total);let p=0;
+  locals.forEach(l=>{out.set(l,p);p+=l.length;});
+  cdEntries.forEach(c=>{out.set(c,p);p+=c.length;});
+  out.set(eocd,p);
+  return out.buffer;
+}
+
+function exportPLY(fname){
+  // PLY가 아닌 포맷(SOG, GLB, OBJ)에서도 PLY 생성
+  if(fmt!=='PLY' || !plyData){
+    exportPLYFromBuffer(fname);
+    return;
+  }
+  const {text,name,props,propTypes,hEnd,nv,fmt_ply,littleEndian,ab}=plyData;
+  const xi=props.indexOf('x'),yi=props.indexOf('y'),zi=props.indexOf('z');
+  const pos=meshObj.geometry.attributes.position;
+
+  if(fmt_ply==='ascii'){
+    const lines=text.split('\n');
+    const out=lines.slice(0,hEnd);
+    for(let i=0;i<nv;i++){
+      const p=lines[hEnd+i].trim().split(/\s+/);
+      p[xi]=pos.getX(i).toFixed(6);p[yi]=pos.getY(i).toFixed(6);p[zi]=pos.getZ(i).toFixed(6);
+      out.push(p.join(' '));
+    }
+    for(let i=hEnd+nv;i<lines.length;i++)out.push(lines[i]);
+    download(new TextEncoder().encode(out.join('\n')),'text/plain',(fname||'output')+'.ply');
+  } else {
+    // binary: 헤더는 그대로, 데이터 부분만 x/y/z 교체
+    const u8=new Uint8Array(ab);
+    const marker=new TextEncoder().encode('end_header\n');
+    let dataOffset=0;
+    for(let i=0;i<u8.length-marker.length;i++){
+      let match=true;
+      for(let j=0;j<marker.length;j++){if(u8[i+j]!==marker[j]){match=false;break;}}
+      if(match){dataOffset=i+marker.length;break;}
+    }
+    const sizes={char:1,uchar:1,short:2,ushort:2,int:4,uint:4,float:4,double:8,int8:1,uint8:1,int16:2,uint16:2,int32:4,uint32:4,float32:4,float64:8};
+    const stride=propTypes.reduce((s,t)=>s+(sizes[t]||4),0);
+    const out=new Uint8Array(ab.byteLength);
+    out.set(u8); // 헤더 복사
+    const dv=new DataView(out.buffer);
+    for(let i=0;i<nv;i++){
+      let cur=0;
+      const base=dataOffset+i*stride;
+      for(let j=0;j<props.length;j++){
+        const sz=sizes[propTypes[j]]||4;
+        if(j===xi) dv.setFloat32(base+cur,pos.getX(i),littleEndian);
+        else if(j===yi) dv.setFloat32(base+cur,pos.getY(i),littleEndian);
+        else if(j===zi) dv.setFloat32(base+cur,pos.getZ(i),littleEndian);
+        cur+=sz;
+      }
+    }
+    download(out.buffer,'application/octet-stream',(fname||'output')+'.ply');
+  }
+  toast('PLY 다운로드 완료');
+}
+
+function exportPLYFromBuffer(fname){
+  // 현재 버퍼에서 binary PLY 생성 (모든 포맷 공통)
+  const pos=meshObj.geometry.attributes.position;
+  const nv=pos.count;
+  const hasFaces=!!(meshFaces&&meshFaces.length);
+  const nf=hasFaces?meshFaces.length/3:0;
+  let header=`ply\nformat binary_little_endian 1.0\nelement vertex ${nv}\nproperty float x\nproperty float y\nproperty float z\n`;
+  if(hasFaces) header+=`element face ${nf}\nproperty list uchar int vertex_indices\n`;
+  header+='end_header\n';
+  const hBytes=new TextEncoder().encode(header);
+  const vBytes=new Float32Array(nv*3);
+  for(let i=0;i<nv;i++){vBytes[i*3]=pos.getX(i);vBytes[i*3+1]=pos.getY(i);vBytes[i*3+2]=pos.getZ(i);}
+  let fBuf=new Uint8Array(0);
+  if(hasFaces){
+    const fBytes=new Uint8Array(nf*(1+12));
+    const fdv=new DataView(fBytes.buffer);
+    for(let i=0;i<nf;i++){
+      fBytes[i*13]=3;
+      fdv.setInt32(i*13+1,meshFaces[i*3],true);
+      fdv.setInt32(i*13+5,meshFaces[i*3+1],true);
+      fdv.setInt32(i*13+9,meshFaces[i*3+2],true);
+    }
+    fBuf=fBytes;
+  }
+  const total=hBytes.length+vBytes.byteLength+fBuf.length;
+  const out=new Uint8Array(total);
+  let off=0;
+  out.set(hBytes,off);off+=hBytes.length;
+  out.set(new Uint8Array(vBytes.buffer),off);off+=vBytes.byteLength;
+  if(fBuf.length) out.set(fBuf,off);
+  download(out.buffer,'application/octet-stream',(fname||'output')+'.ply');
+  toast('PLY 다운로드 완료');
+}
+
+function exportOBJ(fname){
+  const pos=meshObj.geometry.attributes.position;
+  let out=[];
+
+  if(fmt==='OBJ' && objData?.text){
+    // 원본 OBJ 구조 유지, vertex 좌표만 교체
+    let vi=0;
+    for(const l of objData.text.split('\n')){
+      const t=l.trim();
+      if(t.startsWith('v ')&&!t.startsWith('vt ')&&!t.startsWith('vn ')){
+        out.push(`v ${pos.getX(vi).toFixed(6)} ${pos.getY(vi).toFixed(6)} ${pos.getZ(vi).toFixed(6)}`);vi++;
+      } else out.push(l);
+    }
+  } else {
+    // GLB/PLY → OBJ 생성
+    out.push('# Exported by Mesh Origin Editor');
+    for(let i=0;i<pos.count;i++)
+      out.push(`v ${pos.getX(i).toFixed(6)} ${pos.getY(i).toFixed(6)} ${pos.getZ(i).toFixed(6)}`);
+    if(meshFaces){
+      for(let i=0;i<meshFaces.length;i+=3)
+        out.push(`f ${meshFaces[i]+1} ${meshFaces[i+1]+1} ${meshFaces[i+2]+1}`);
+    }
+  }
+
+  download(new TextEncoder().encode(out.join('\n')),'text/plain',(fname||'output')+'.obj');
+  toast('OBJ 다운로드 완료');
+}
+
+function download(data,type,filename){
+  const blob=new Blob([data],{type});
+  const url=URL.createObjectURL(blob);
+  const a=document.createElement('a');a.href=url;a.download=filename;a.click();
+  URL.revokeObjectURL(url);
+}
+
+// ── View toggles ──────────────────────────────────────────────────────────────
+let wireOn=false,gridOn=true,axesOn=true;
+function toggleWire(){if(!isMeshMode)return;wireOn=!wireOn;if(meshObj)meshObj.material.wireframe=wireOn;$('wb').classList.toggle('on',wireOn);}
+function toggleGrid(){gridOn=!gridOn;grid.visible=gridOn;$('gb').classList.toggle('on',gridOn);}
+function toggleAxes(){axesOn=!axesOn;axes.visible=axesOn;$('ab').classList.toggle('on',axesOn);}
+
+// ── Toast ─────────────────────────────────────────────────────────────────────
+let tt;
+function toast(m){const t=$('toast');t.textContent=m;t.classList.add('show');clearTimeout(tt);tt=setTimeout(()=>t.classList.remove('show'),2800);}
+</script>
+</body>
+</html>
