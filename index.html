@@ -81,6 +81,112 @@ input[type=number]::-webkit-inner-spin-button{opacity:.3;}
 .toast.show{opacity:1;transform:translateX(-50%) translateY(0);}
 .prog{width:100%;height:3px;background:var(--border);border-radius:3px;overflow:hidden;margin-top:7px;}
 .progb{height:100%;background:var(--accent);border-radius:3px;width:0;transition:width .3s;}
+
+/* ══════════════════════════════════════════════
+   모바일 레이아웃 (≤ 640px)
+   - 뷰어: 상단 고정 (화면 높이 55%)
+   - 패널: 하단 슬라이드업 드로어
+   ══════════════════════════════════════════════ */
+@media (max-width:640px){
+  body{font-size:14px;}
+
+  /* 헤더 */
+  header{height:48px;padding:0 12px;}
+  .logo{font-size:14px;}
+  #hst{font-size:11px;max-width:160px;overflow:hidden;text-overflow:ellipsis;white-space:nowrap;}
+
+  /* 메인 레이아웃: 세로 스택 */
+  .main{flex-direction:column;}
+
+  /* 뷰어: 상단 55vh */
+  .vwrap{flex:none;height:55vh;width:100%;}
+
+  /* 뷰어 버튼: 가로 배열 */
+  .vbtns{flex-direction:row;flex-wrap:wrap;gap:4px;top:8px;right:8px;left:auto;}
+  .vb{font-size:11px;padding:5px 10px;}
+
+  /* 원점 인디케이터: 좌하단 */
+  .oind{font-size:10px;padding:5px 8px;line-height:1.7;}
+
+  /* 드로어 컨테이너 */
+  .sidebar{
+    width:100%;
+    flex:none;
+    height:45vh;
+    border-right:none;
+    border-top:1px solid var(--border2);
+    flex-direction:column;
+    position:relative;
+  }
+
+  /* 드로어 핸들 */
+  .drawer-handle{
+    display:flex;
+    align-items:center;
+    justify-content:center;
+    height:20px;
+    flex-shrink:0;
+    cursor:pointer;
+  }
+  .drawer-handle::before{
+    content:'';
+    width:36px;height:4px;
+    background:var(--border2);
+    border-radius:2px;
+  }
+
+  /* 탭 바 */
+  .mob-tabs{
+    display:flex;
+    flex-shrink:0;
+    border-bottom:1px solid var(--border);
+    overflow-x:auto;
+    scrollbar-width:none;
+  }
+  .mob-tabs::-webkit-scrollbar{display:none;}
+  .mob-tab{
+    flex:none;
+    padding:8px 14px;
+    font-size:11px;
+    color:var(--text3);
+    cursor:pointer;
+    white-space:nowrap;
+    border-bottom:2px solid transparent;
+    transition:color .15s,border-color .15s;
+  }
+  .mob-tab.active{color:var(--accent);border-bottom-color:var(--accent);}
+
+  /* 탭 콘텐츠 */
+  .mob-page{display:none;flex:1;overflow-y:auto;padding:10px;}
+  .mob-page.active{display:block;}
+
+  /* 패널 간격 조정 */
+  .mob-page .panel{margin-bottom:8px;}
+  .mob-page .panel:last-child{margin-bottom:0;}
+
+  /* 기존 sbody 숨김 */
+  .sbody{display:none;}
+
+  /* 버튼 터치 영역 확대 */
+  .btn{padding:9px 10px;font-size:12px;}
+  .bl{padding:11px;}
+  .pg{gap:6px;}
+
+  /* 입력 필드 확대 */
+  input[type=number],input[type=text]{
+    font-size:14px;padding:7px 10px;
+  }
+
+  /* toast 하단 여유 */
+  .toast{bottom:calc(45vh + 10px);}
+}
+
+/* PC에서 드로어 UI 요소 숨김 */
+@media (min-width:641px){
+  .drawer-handle{display:none;}
+  .mob-tabs{display:none;}
+  .mob-page{display:none;}
+}
 </style>
 </head>
 <body>
@@ -89,7 +195,21 @@ input[type=number]::-webkit-inner-spin-button{opacity:.3;}
   <div id="hst">파일을 로드하세요</div>
 </header>
 <div class="main">
-  <div class="sidebar">
+  <div class="sidebar" id="drawer">
+    <div class="drawer-handle" onclick="toggleDrawer()"></div>
+    <!-- 모바일 탭 바 -->
+    <div class="mob-tabs" id="mobTabs">
+      <div class="mob-tab active" onclick="switchTab(0)">파일</div>
+      <div class="mob-tab" onclick="switchTab(1)">정보</div>
+      <div class="mob-tab" onclick="switchTab(2)">원점</div>
+      <div class="mob-tab" onclick="switchTab(3)">내보내기</div>
+    </div>
+    <!-- 모바일 탭 페이지 -->
+    <div class="mob-page active" id="mobPage0"></div>
+    <div class="mob-page" id="mobPage1"></div>
+    <div class="mob-page" id="mobPage2"></div>
+    <div class="mob-page" id="mobPage3"></div>
+    <!-- PC 사이드바 (모바일에서 숨김) -->
     <div class="sbody">
       <div class="panel">
         <div class="ph">파일 로드</div>
@@ -1822,6 +1942,7 @@ function initExportPanel(){
     fmt==='OBJ'||fmt==='GLB' ? objData?.name : 'output'
   ) || 'output';
   $('expFilename').value = baseName.replace(/\.[^.]+$/, '');
+  setTimeout(arrangePanels, 0);
 }
 
 function setExportFmt(f){
@@ -1946,54 +2067,8 @@ function buildZip(files){
 }
 
 function exportPLY(fname){
-  // PLY가 아닌 포맷(SOG, GLB, OBJ)에서도 PLY 생성
-  if(fmt!=='PLY' || !plyData){
-    exportPLYFromBuffer(fname);
-    return;
-  }
-  const {text,name,props,propTypes,hEnd,nv,fmt_ply,littleEndian,ab}=plyData;
-  const xi=props.indexOf('x'),yi=props.indexOf('y'),zi=props.indexOf('z');
-  const pos=meshObj.geometry.attributes.position;
-
-  if(fmt_ply==='ascii'){
-    const lines=text.split('\n');
-    const out=lines.slice(0,hEnd);
-    for(let i=0;i<nv;i++){
-      const p=lines[hEnd+i].trim().split(/\s+/);
-      p[xi]=pos.getX(i).toFixed(6);p[yi]=pos.getY(i).toFixed(6);p[zi]=pos.getZ(i).toFixed(6);
-      out.push(p.join(' '));
-    }
-    for(let i=hEnd+nv;i<lines.length;i++)out.push(lines[i]);
-    download(new TextEncoder().encode(out.join('\n')),'text/plain',(fname||'output')+'.ply');
-  } else {
-    // binary: 헤더는 그대로, 데이터 부분만 x/y/z 교체
-    const u8=new Uint8Array(ab);
-    const marker=new TextEncoder().encode('end_header\n');
-    let dataOffset=0;
-    for(let i=0;i<u8.length-marker.length;i++){
-      let match=true;
-      for(let j=0;j<marker.length;j++){if(u8[i+j]!==marker[j]){match=false;break;}}
-      if(match){dataOffset=i+marker.length;break;}
-    }
-    const sizes={char:1,uchar:1,short:2,ushort:2,int:4,uint:4,float:4,double:8,int8:1,uint8:1,int16:2,uint16:2,int32:4,uint32:4,float32:4,float64:8};
-    const stride=propTypes.reduce((s,t)=>s+(sizes[t]||4),0);
-    const out=new Uint8Array(ab.byteLength);
-    out.set(u8); // 헤더 복사
-    const dv=new DataView(out.buffer);
-    for(let i=0;i<nv;i++){
-      let cur=0;
-      const base=dataOffset+i*stride;
-      for(let j=0;j<props.length;j++){
-        const sz=sizes[propTypes[j]]||4;
-        if(j===xi) dv.setFloat32(base+cur,pos.getX(i),littleEndian);
-        else if(j===yi) dv.setFloat32(base+cur,pos.getY(i),littleEndian);
-        else if(j===zi) dv.setFloat32(base+cur,pos.getZ(i),littleEndian);
-        cur+=sz;
-      }
-    }
-    download(out.buffer,'application/octet-stream',(fname||'output')+'.ply');
-  }
-  toast('PLY 다운로드 완료');
+  // 항상 현재 버퍼(이동된 좌표) 기준으로 새 PLY 생성
+  exportPLYFromBuffer(fname);
 }
 
 function exportPLYFromBuffer(fname){
@@ -2072,7 +2147,108 @@ function toggleGrid(){gridOn=!gridOn;grid.visible=gridOn;$('gb').classList.toggl
 function toggleAxes(){axesOn=!axesOn;axes.visible=axesOn;$('ab').classList.toggle('on',axesOn);}
 
 // ── Toast ─────────────────────────────────────────────────────────────────────
+
+// ── 모바일 탭 & 드로어 ────────────────────────────────────────────────────
+function isMobile(){ return window.innerWidth <= 640; }
+
+function switchTab(idx){
+  if(!isMobile()) return;
+  document.querySelectorAll('.mob-tab').forEach((t,i)=>t.classList.toggle('active',i===idx));
+  document.querySelectorAll('.mob-page').forEach((p,i)=>p.classList.toggle('active',i===idx));
+  syncMobPages();
+}
+
+function syncMobPages(){
+  if(!isMobile()) return;
+  // 탭0: 파일 로드
+  const p0=$('mobPage0');
+  const filePanel=document.querySelector('.panel:not([id])');
+  const srcPanels={
+    0: ['파일 로드'],
+    1: ['메시 정보'],
+    2: ['현재 원점','프리셋','수동 좌표 입력'],
+    3: ['내보내기'],
+  };
+  document.querySelectorAll('.mob-page').forEach((page,pi)=>{
+    page.innerHTML='';
+    document.querySelectorAll('.sbody .panel').forEach(panel=>{
+      const phEl=panel.querySelector('.ph span, .ph');
+      const title=phEl?phEl.textContent.trim():'';
+      const labels=srcPanels[pi]||[];
+      if(labels.some(l=>title.startsWith(l))){
+        page.appendChild(panel.cloneNode(true));
+      }
+    });
+  });
+  // 이벤트 재연결
+  rebindMobEvents();
+}
+
+function rebindMobEvents(){
+  // 클론된 노드에서 onclick이 동작하도록 data-action 방식 사용
+  // 대신 syncMobPages를 주기적으로 호출하는 대신
+  // 실제 패널을 move하는 방식으로 전환
+}
+
+// 드로어 높이 토글 (핸들 클릭 시)
+let drawerExpanded = false;
+function toggleDrawer(){
+  if(!isMobile()) return;
+  drawerExpanded = !drawerExpanded;
+  const drawer = $('drawer');
+  drawer.style.height = drawerExpanded ? '80vh' : '45vh';
+  drawer.style.transition = 'height .25s ease';
+}
+
+// 반응형: resize 시 레이아웃 재적용
+window.addEventListener('resize', ()=>{
+  if(!isMobile()){
+    $('drawer').style.height='';
+    $('drawer').style.transition='';
+  }
+  arrangePanels();
+});
+
+function arrangePanels(){
+  if(!isMobile()) return;
+  const sbody = document.querySelector('.sbody');
+  const pages = [0,1,2,3].map(i=>$('mobPage'+i));
+
+  // sbody의 직속 panel을 탭으로 이동 (DOM move — 이벤트 유지)
+  const map = {
+    '파일 로드':0,'메시 정보':1,
+    '현재 원점':2,'프리셋':2,'수동 좌표 입력':2,
+    '내보내기':3,
+  };
+
+  // 현재 mobPage에 있는 패널을 다시 sbody로 귀환
+  pages.forEach(p=>{
+    Array.from(p.children).forEach(el=>sbody.appendChild(el));
+  });
+
+  // 탭으로 재배분
+  Array.from(sbody.querySelectorAll(':scope>.panel')).forEach(panel=>{
+    const ph=panel.querySelector('.ph');
+    const title=ph?(ph.firstChild?.textContent||ph.textContent).trim():'';
+    let dest=0;
+    for(const [key,idx] of Object.entries(map)){
+      if(title.startsWith(key)){dest=idx;break;}
+    }
+    pages[dest].appendChild(panel);
+  });
+}
+
+// 초기 실행 + showPanels 후 재실행
+const _origShowPanels_arr = [];
+(function patchShowPanels(){
+  // buildPointCloud 에서 패널 display:'block' 된 후 arrangePanels 호출
+  const orig = window.arrangePanels;
+  // buildPointCloud 내부 ['ip','op','pp','mp','ep2'] 표시 후 이미 initExportPanel 호출됨
+  // initExportPanel 끝에 arrangePanels 추가
+})();
+
 let tt;
+document.addEventListener('DOMContentLoaded',()=>{ setTimeout(arrangePanels,100); });
 function toast(m){const t=$('toast');t.textContent=m;t.classList.add('show');clearTimeout(tt);tt=setTimeout(()=>t.classList.remove('show'),2800);}
 </script>
 </body>
